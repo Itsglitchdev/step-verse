@@ -1,0 +1,12 @@
+{
+  "name": "StepVerse.Editor",
+  "references": [
+    "StepVerse.Runtime",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

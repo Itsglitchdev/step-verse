@@ -1,0 +1,119 @@
+using System;
+using System.Threading.Tasks;
+using UnityEngine;
+
+namespace StepVerse
+{
+    public sealed class GameServices : MonoBehaviour
+    {
+        public const string HandleKey = "StepVerse.Handle";
+        public static GameServices Current { get; private set; }
+
+        [SerializeField] private GameConfig config;
+        public RuleSet Rules => config.Rules;
+        public GameSession Session { get; private set; }
+        public SocialSession Social { get; private set; }
+        public SimulatedStepProvider Simulator { get; private set; }
+        public StepService Steps { get; private set; }
+        public ISaveStore SaveStore { get; private set; }
+        public IBackend Backend { get; private set; }
+        public string Handle { get; private set; }
+        public float AutoSpeed { get; set; }
+        public event Action<string> ProgressLoadFailed;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetCurrent() => Current = null;
+
+        private void Awake()
+        {
+            if (Current != null && Current != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Current = this;
+            DontDestroyOnLoad(gameObject);
+        }
+
+        public async Task SignIn(string handle, bool useMock = false)
+        {
+            Backend = await BackendSession.SignIn(handle, useMock);
+            Handle = handle;
+            PlayerPrefs.SetString(HandleKey, handle);
+            PlayerPrefs.Save();
+        }
+
+        public async Task OpenLobby()
+        {
+            if (Session != null)
+                return;
+
+            SaveStore = new PlayerPrefsSaveStore(Handle);
+            var saved = SaveStore.Load();
+            var clock = new Clock(saved.debugDayOffset);
+            var initial = new DataNode(null);
+            try
+            {
+                var load = Backend.Read($"users/{Backend.Uid}");
+                if (await Task.WhenAny(load, Task.Delay(8000)) != load)
+                    throw new TimeoutException("Progress sync timed out.");
+                initial = await load;
+                if (FirebaseStartupTrace.Probe == "read")
+                {
+                    await FirebaseStartupTrace.CompleteProbe("read");
+                    return;
+                }
+                saved = SocialData.Reconcile(saved, SocialData.Decode(initial, Rules), clock.DayKey);
+                if (Backend is FirebaseBackend firebase)
+                    firebase.StartConnectionMonitoring();
+            }
+            catch (Exception error)
+            {
+                FirebaseStartupTrace.Failure("initial remote progress", error);
+                if (FirebaseStartupTrace.Probe != null)
+                {
+                    await FirebaseStartupTrace.CompleteProbe(FirebaseStartupTrace.Probe, 2);
+                    return;
+                }
+                ProgressLoadFailed?.Invoke($"Firebase progress could not be loaded.\n{error.GetBaseException().Message}\nContinuing in MOCK.");
+                await Task.Delay(2000);
+                Backend = new MockBackend();
+                FirebaseStartupTrace.Phase("progress load: MOCK fallback after visible error");
+                await Backend.SignIn(Handle);
+            }
+
+            Session = new GameSession(Rules, SaveStore, clock, saved);
+            Social = new SocialSession(Backend, Session, Rules, Handle, initial);
+            Simulator = new SimulatedStepProvider(clock);
+            Steps = new StepService(Session, new StepValidator(Rules), Simulator);
+            AutoSpeed = Rules.stepsPerSecond;
+        }
+
+        private void Update()
+        {
+            if (Session == null)
+                return;
+            Session.RefreshDay();
+            Simulator.Tick(Time.unscaledDeltaTime, AutoSpeed);
+            Social.Tick(Time.unscaledTime);
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused)
+                Social?.Tick(Time.unscaledTime, true);
+        }
+
+        private void OnApplicationQuit() => Social?.Tick(Time.unscaledTime, true);
+
+        private void OnDestroy()
+        {
+            if (Current != this)
+                return;
+            Steps?.Dispose();
+            Social?.Dispose();
+            Current = null;
+        }
+    }
+}

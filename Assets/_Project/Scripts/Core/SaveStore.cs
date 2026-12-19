@@ -12,6 +12,8 @@ namespace StepVerse
         public int milestoneMask;
         public int inkSpent;
         public int bonusInk;
+        public bool squadGoalAwarded;
+        public string lastGoalDay;
         public int megaStamps;
         public long lifetimeXp;
         public long lifetimeSteps;

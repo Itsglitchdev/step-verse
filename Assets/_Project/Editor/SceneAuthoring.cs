@@ -1,0 +1,503 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace StepVerse.Editor
+{
+    public static class SceneAuthoring
+    {
+        private const string Project = "Assets/_Project";
+        private const string BootPath = Project + "/Scenes/Boot/Boot.unity";
+        private const string LobbyPath = Project + "/Scenes/Lobby/Lobby.unity";
+        private const string Prefabs = Project + "/Prefabs";
+        private static readonly Color Navy = new(.065f, .085f, .14f);
+        private static readonly Color PanelColor = new(.135f, .17f, .245f);
+        private static readonly Color Accent = new(.67f, .98f, .55f);
+        private static readonly Color White = new(.94f, .97f, 1f);
+        private static TMP_FontAsset font;
+
+        [MenuItem("StepVerse/Build Scenes and Prefabs")]
+        public static void Build()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+
+            Directory.CreateDirectory(Prefabs + "/UI");
+            Directory.CreateDirectory(Project + "/Art");
+            AssetDatabase.Refresh();
+            font = TMP_Settings.defaultFontAsset;
+            if (font == null)
+                throw new InvalidOperationException("TextMeshPro default font is missing.");
+
+            CreateRingAsset();
+            var boot = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            var serviceAsset = CreateServicePrefab();
+            CreateRow("LeaderboardRow", 29, 37, TextAlignmentOptions.TopLeft);
+            CreateRow("SquadMemberRow", 34, 40, TextAlignmentOptions.Center);
+            CreateToast();
+            CreateMapCard();
+            BuildBoot(serviceAsset);
+            EditorSceneManager.SaveScene(boot, BootPath);
+
+            var lobby = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            font = TMP_Settings.defaultFontAsset;
+            var ring = AssetDatabase.LoadAssetAtPath<Sprite>(Project + "/Art/StepRing.png");
+            var boardRow = LoadPrefab<TMP_Text>("LeaderboardRow");
+            var memberRow = LoadPrefab<TMP_Text>("SquadMemberRow");
+            var toast = LoadPrefab<TMP_Text>("Toast");
+            var card = LoadPrefab<MapCardView>("MapCard");
+            BuildLobby(ring, boardRow, memberRow, toast, card);
+            EditorSceneManager.SaveScene(lobby, LobbyPath);
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(BootPath, true),
+                new EditorBuildSettingsScene(LobbyPath, true)
+            };
+            AssetDatabase.SaveAssets();
+            WriteHierarchy();
+            if (!Application.isBatchMode)
+                EditorSceneManager.OpenScene(BootPath);
+            Debug.Log("STEPVERSE_SCENES_SAVED: Boot and Lobby");
+        }
+
+        private static GameServices CreateServicePrefab()
+        {
+            var root = new GameObject("GameServices");
+            var services = root.AddComponent<GameServices>();
+            Bind(services, "config", AssetDatabase.LoadAssetAtPath<GameConfig>(Project + "/ScriptableObjects/GameConfig.asset"));
+            return SavePrefab(services, Prefabs + "/GameServices.prefab");
+        }
+
+        private static TMP_Text CreateRow(string name, int fontSize, int height, TextAlignmentOptions alignment)
+        {
+            var text = Text(null, name, "", fontSize, 0, 0, 1, 1, White, alignment);
+            text.richText = false;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            text.gameObject.AddComponent<LayoutElement>().preferredHeight = height;
+            return SavePrefab(text, Prefabs + "/UI/" + name + ".prefab");
+        }
+
+        private static TMP_Text CreateToast()
+        {
+            var text = Text(null, "Toast", "", 30, 0, 0, 1, 1, Accent);
+            text.richText = false;
+            return SavePrefab(text, Prefabs + "/UI/Toast.prefab");
+        }
+
+        private static MapCardView CreateMapCard()
+        {
+            var card = Box(null, "MapCard", 0, 0, 1, 1);
+            Text(card, "Map title", "Step Canvas", 53, .13f, .57f, .87f, .94f, Accent);
+            Text(card, "Map description", "Turn your walks into ink for a shared pixel wall.",
+                31, .17f, .28f, .83f, .61f, White);
+            var action = Button(card, "Map action", "Step Canvas", .24f, .06f, .76f, .29f);
+            var view = card.gameObject.AddComponent<MapCardView>();
+            Bind(view, "action", action);
+            return SavePrefab(view, Prefabs + "/UI/MapCard.prefab");
+        }
+
+        private static void BuildBoot(GameServices prefab)
+        {
+            var root = SceneRoot();
+            var services = ((GameObject)PrefabUtility.InstantiatePrefab(prefab.gameObject)).GetComponent<GameServices>();
+            Text(root, "Title", "STEPVERSE", 86, .08f, .74f, .92f, .86f, Accent);
+            Text(root, "Tagline", "Every step becomes ink.", 43, .08f, .67f, .92f, .74f, White);
+            Text(root, "Handle label", "Choose your handle", 40, .10f, .53f, .90f, .59f, White);
+            var handle = Field(root, "Handle", .12f, .45f, .88f, .53f, 12);
+            var enter = Button(root, "Enter Lobby", "Enter lobby", .20f, .36f, .80f, .43f);
+            var status = Text(root, "Sign-in status", "", 30, .10f, .28f, .90f, .35f, White);
+            var connection = Connection(root);
+            var view = root.gameObject.AddComponent<BootView>();
+            Bind(view, "services", services, "handleInput", handle, "enter", enter, "status", status, "connection", connection);
+        }
+
+        private static void BuildLobby(Sprite ringSprite, TMP_Text boardRow, TMP_Text memberRow, TMP_Text toast, MapCardView card)
+        {
+            var root = SceneRoot();
+            root.gameObject.AddComponent<LobbyGuard>();
+            var body = Box(root, "Lobby content", 0, 0, 1, 1);
+            var loader = Text(root, "Loading progress", "Loading your progress...", 40, .10f, .42f, .90f, .56f, White);
+            loader.gameObject.SetActive(false);
+            Text(body, "Title", "STEPVERSE", 62, .06f, .90f, .94f, .98f, Accent);
+            var stats = Text(body, "Stats", "Handle   /   LV 1   /   0 XP\n0 ink      ·      0 day streak",
+                36, .06f, .80f, .94f, .90f, White);
+            var xp = Image(body, "XP track", .16f, .79f, .84f, .80f, PanelColor);
+            var fill = Image(xp.rectTransform, "XP fill", 0, 0, 0, 1, Accent);
+            var ring = BuildRing(body, ringSprite);
+            Text(body, "Step source", "SIMULATED", 28, .20f, .53f, .80f, .57f, Accent);
+            var toggles = Box(body, "Mode controls", 0, 0, 1, 1);
+            var mode = Text(toggles, "Selected mode", "Solo", 35, .37f, .46f, .63f, .52f, White);
+            var solo = Button(toggles, "Solo", "Solo", .08f, .46f, .35f, .52f);
+            var squad = Button(toggles, "Squad", "Squad", .65f, .46f, .92f, .52f);
+            var maps = BuildCarousel(body, card);
+            var missionsButton = Button(body, "Missions", "Daily missions", .08f, .13f, .48f, .19f);
+            var leaderboardButton = Button(body, "Leaderboard", "Leaderboard", .52f, .13f, .92f, .19f);
+            var connection = Connection(body);
+            var debug = BuildDebug(body);
+            var missions = BuildMissions(body);
+            var leaderboard = BuildLeaderboard(body, boardRow);
+            var squadView = BuildSquad(body, memberRow);
+            var toastArea = Box(body, "Toast area", 0, 0, 1, 1);
+            var normal = Box(toastArea, "Normal toast host", .07f, .04f, .93f, .12f);
+            var aboveDebug = Box(toastArea, "Debug toast host", .07f, .49f, .93f, .53f);
+            var toasts = toastArea.gameObject.AddComponent<ToastView>();
+            Bind(toasts, "prefab", toast, "normalHost", normal, "debugHost", aboveDebug);
+
+            var view = root.gameObject.AddComponent<LobbyView>();
+            Bind(view, "content", body.gameObject, "loading", loader, "stats", stats,
+                "xpFill", fill.rectTransform, "stepRing", ring, "debug", debug, "toasts", toasts, "connection", connection,
+                "soloButton", solo, "squadButton", squad, "leaderboardButton", leaderboardButton,
+                "missionsButton", missionsButton, "mode", mode, "squadView", squadView, "leaderboard", leaderboard,
+                "missions", missions, "maps", maps);
+        }
+
+        private static RectTransform SceneRoot()
+        {
+            var cameraObject = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(UniversalAdditionalCameraData));
+            cameraObject.tag = "MainCamera";
+            cameraObject.transform.position = new Vector3(0, 0, -10);
+            var camera = cameraObject.GetComponent<Camera>();
+            camera.orthographic = true;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Navy;
+
+            var canvas = new GameObject("Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var scale = canvas.GetComponent<CanvasScaler>();
+            scale.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scale.referenceResolution = new Vector2(1080, 1920);
+            scale.matchWidthOrHeight = .5f;
+            var root = Box(canvas.transform, "Safe area", 0, 0, 1, 1);
+            Bind(root.gameObject.AddComponent<SafeAreaFitter>(), "root", root);
+            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+            return root;
+        }
+
+        private static StepRingView BuildRing(RectTransform root, Sprite sprite)
+        {
+            var region = Image(root, "Step goal", .27f, .56f, .73f, .78f, Color.clear);
+            region.raycastTarget = true;
+            var goal = region.rectTransform;
+            var track = Image(goal, "Ring track", .10f, .05f, .90f, .95f, PanelColor);
+            track.sprite = sprite;
+            var aspect = track.gameObject.AddComponent<AspectRatioFitter>();
+            aspect.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            aspect.aspectRatio = 1f;
+            var ring = Image(track.rectTransform, "Step progress", 0, 0, 1, 1, Accent);
+            ring.sprite = sprite;
+            ring.type = UnityEngine.UI.Image.Type.Filled;
+            ring.fillMethod = UnityEngine.UI.Image.FillMethod.Radial360;
+            ring.fillOrigin = (int)UnityEngine.UI.Image.Origin360.Top;
+            ring.fillAmount = 0;
+            var hold = goal.gameObject.AddComponent<LongPress>();
+            var value = Text(goal, "Step total", "0\n/ 10,000", 39, 0, .23f, 1, .84f, White);
+            Text(goal, "Debug hint", "Hold for debug", 24, 0, .11f, 1, .37f, Accent);
+            var view = goal.gameObject.AddComponent<StepRingView>();
+            Bind(view, "hold", hold, "ring", ring, "total", value);
+            return view;
+        }
+
+        private static MapCarouselView BuildCarousel(RectTransform root, MapCardView prefab)
+        {
+            var frame = Image(root, "Map carousel", .08f, .21f, .92f, .44f, PanelColor).rectTransform;
+            string[] titles = { "Step Canvas", "Doomscroll Dragon", "Echoes", "Page Turner" };
+            string[] descriptions =
+            {
+                "Turn your walks into ink for a shared pixel wall.",
+                "Fight a shared boss with your daily steps.",
+                "Race the ghost of yesterday’s you.",
+                "A story that only moves when you do."
+            };
+            var cards = new MapCardView[titles.Length];
+            for (int i = 0; i < cards.Length; i++)
+            {
+                var card = (GameObject)PrefabUtility.InstantiatePrefab(prefab.gameObject, frame);
+                card.name = titles[i];
+                card.transform.Find("Map title").GetComponent<TMP_Text>().text = titles[i];
+                card.transform.Find("Map description").GetComponent<TMP_Text>().text = descriptions[i];
+                var action = card.transform.Find("Map action").GetComponent<Button>();
+                action.interactable = i == 0;
+                action.transform.Find("Label").GetComponent<TMP_Text>().text = i == 0 ? "Step Canvas" : "Locked · Coming soon";
+                foreach (var component in card.GetComponentsInChildren<Component>(true))
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(component);
+                card.SetActive(i == 0);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(card);
+                cards[i] = card.GetComponent<MapCardView>();
+            }
+            var previous = Button(frame, "Previous map", "<", .02f, .44f, .13f, .68f);
+            var next = Button(frame, "Next map", ">", .87f, .44f, .98f, .68f);
+            var view = frame.gameObject.AddComponent<MapCarouselView>();
+            Bind(view, "previous", previous, "next", next, "cards", cards);
+            return view;
+        }
+
+        private static DebugPanelView BuildDebug(RectTransform root)
+        {
+            var panel = Image(root, "Simulated debug panel", .055f, .03f, .945f, .49f, PanelColor).rectTransform;
+            Text(panel, "Debug title", "SIMULATED STEPS", 42, .06f, .87f, .94f, .99f, Accent);
+            string[] increments = { "+10", "+100", "+1000" };
+            var buttons = new Button[increments.Length];
+            var labels = new TMP_Text[buttons.Length];
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                float left = .06f + i * .30f;
+                buttons[i] = Button(panel, increments[i], increments[i], left, .70f, left + .27f, .85f);
+                labels[i] = buttons[i].GetComponentInChildren<TMP_Text>();
+            }
+            var auto = Button(panel, "Auto walk", "Auto-walk off", .07f, .52f, .60f, .66f);
+            var speed = Field(panel, "Steps per second", .64f, .52f, .93f, .66f, 2);
+            speed.contentType = TMP_InputField.ContentType.IntegerNumber;
+            Text(panel, "Speed label", "steps/sec", 25, .64f, .43f, .93f, .52f, White);
+            var reset = Button(panel, "Reset day", "Reset day", .07f, .28f, .48f, .42f);
+            var advance = Button(panel, "Advance day", "Advance day", .52f, .28f, .93f, .42f);
+            var close = Button(panel, "Close debug", "Close", .27f, .06f, .73f, .20f);
+            var view = panel.gameObject.AddComponent<DebugPanelView>();
+            Bind(view, "increments", buttons, "incrementLabels", labels, "auto", auto,
+                "autoLabel", auto.GetComponentInChildren<TMP_Text>(), "speed", speed,
+                "reset", reset, "advance", advance, "close", close);
+            panel.gameObject.SetActive(false);
+            return view;
+        }
+
+        private static MissionsView BuildMissions(RectTransform root)
+        {
+            var panel = Image(root, "Missions panel", .08f, .20f, .92f, .55f, PanelColor).rectTransform;
+            panel.GetComponent<Image>().raycastTarget = true;
+            Text(panel, "Mission title", "Today's missions", 49, .08f, .79f, .92f, .98f, Accent);
+            var summary = Text(panel, "Mission list", "", 31, .07f, .26f, .93f, .79f, White);
+            var note = Text(panel, "Mission note", "Solo preview", 23, .09f, .17f, .91f, .26f, Accent);
+            var close = Button(panel, "Close missions", "Close", .28f, .04f, .72f, .16f);
+            var view = panel.gameObject.AddComponent<MissionsView>();
+            Bind(view, "summary", summary, "note", note, "close", close);
+            panel.gameObject.SetActive(false);
+            return view;
+        }
+
+        private static LeaderboardView BuildLeaderboard(RectTransform root, TMP_Text rowPrefab)
+        {
+            var panel = Popup(root, "Leaderboard panel", "Leaderboard", out var close);
+            var today = Button(panel, "Today tab", "Today", .07f, .78f, .47f, .86f);
+            var squads = Button(panel, "Squads tab", "Squads", .53f, .78f, .93f, .86f);
+            var rows = List(panel, "Leaderboard rows", .07f, .14f, .93f, .77f);
+            var pinned = Text(rows, "Pinned own row", "You · …", 29, 0, 0, 1, 1, White, TextAlignmentOptions.TopLeft);
+            pinned.richText = false;
+            pinned.gameObject.AddComponent<LayoutElement>().preferredHeight = 37;
+            var view = panel.gameObject.AddComponent<LeaderboardView>();
+            Bind(view, "today", today, "squads", squads, "close", close, "rowPrefab", rowPrefab,
+                "ownRow", pinned, "rowsRoot", rows);
+            panel.gameObject.SetActive(false);
+            return view;
+        }
+
+        private static SquadView BuildSquad(RectTransform root, TMP_Text memberPrefab)
+        {
+            var panel = Popup(root, "Squad panel", "Your squad", out var close);
+            var summary = Text(panel, "Squad summary", "Create a squad or join with a four-letter code.",
+                34, .08f, .61f, .92f, .79f, White);
+            summary.richText = false;
+            var joining = Box(panel, "Create and join controls", 0, 0, 1, 1);
+            var create = Button(joining, "Create squad", "Create squad", .18f, .26f, .82f, .35f);
+            var code = Field(joining, "Squad code", .10f, .15f, .51f, .24f, 4);
+            var join = Button(joining, "Join squad", "Join code", .55f, .15f, .90f, .24f);
+            var joined = Box(panel, "Member controls", 0, 0, 1, 1);
+            var members = List(joined, "Squad members", .08f, .37f, .92f, .59f);
+            var track = Image(joined, "Squad goal track", .12f, .32f, .88f, .345f, Navy);
+            var fill = Image(track.rectTransform, "Squad goal fill", 0, 0, 0, 1, Accent);
+            var leave = Button(joined, "Leave squad", "Leave squad", .20f, .19f, .80f, .29f);
+            joined.gameObject.SetActive(false);
+            var view = panel.gameObject.AddComponent<SquadView>();
+            Bind(view, "create", create, "join", join, "leave", leave, "close", close, "code", code,
+                "summary", summary, "memberPrefab", memberPrefab, "goalFill", fill.rectTransform,
+                "memberRoot", members, "joinControls", joining.gameObject, "memberControls", joined.gameObject);
+            panel.gameObject.SetActive(false);
+            return view;
+        }
+
+        private static RectTransform Popup(RectTransform root, string name, string title, out Button close)
+        {
+            var panel = Image(root, name, .05f, .13f, .95f, .88f, PanelColor);
+            panel.raycastTarget = true;
+            Text(panel.rectTransform, "Heading", title, 54, .09f, .87f, .91f, .98f, Accent);
+            close = Button(panel.rectTransform, "Close panel", "Close", .28f, .03f, .72f, .11f);
+            return panel.rectTransform;
+        }
+
+        private static ConnectionChipView Connection(RectTransform root)
+        {
+            var box = Box(root, "Connection indicators", .10f, .01f, .90f, .045f);
+            var badge = Text(box, "Backend badge", "LIVE", 25, 0, 0, 1, 1, Accent);
+            var reconnecting = Text(box, "Reconnecting chip", "Reconnecting...", 25, 0, 0, 1, 1, Accent);
+            reconnecting.gameObject.SetActive(false);
+            var view = box.gameObject.AddComponent<ConnectionChipView>();
+            Bind(view, "badge", badge, "reconnecting", reconnecting.gameObject);
+            return view;
+        }
+
+        private static RectTransform List(RectTransform root, string name, float x0, float y0, float x1, float y1)
+        {
+            var container = Box(root, name, x0, y0, x1, y1);
+            var layout = container.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.childControlHeight = true;
+            layout.childControlWidth = true;
+            layout.childForceExpandHeight = false;
+            return container;
+        }
+
+        private static RectTransform Box(Transform parent, string name, float x0, float y0, float x1, float y1)
+        {
+            var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = new Vector2(x0, y0);
+            rect.anchorMax = new Vector2(x1, y1);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            return rect;
+        }
+
+        private static Image Image(Transform parent, string name, float x0, float y0, float x1, float y1, Color color)
+        {
+            var image = Box(parent, name, x0, y0, x1, y1).gameObject.AddComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static TMP_Text Text(Transform parent, string name, string value, int size,
+            float x0, float y0, float x1, float y1, Color color, TextAlignmentOptions alignment = TextAlignmentOptions.Center)
+        {
+            var rect = Box(parent, name, x0, y0, x1, y1);
+            var label = rect.gameObject.AddComponent<TextMeshProUGUI>();
+            label.font = font;
+            label.text = value;
+            label.fontSize = size;
+            label.color = color;
+            label.alignment = alignment;
+            label.raycastTarget = false;
+            return label;
+        }
+
+        private static Button Button(Transform parent, string name, string label, float x0, float y0, float x1, float y1)
+        {
+            var image = Image(parent, name, x0, y0, x1, y1, Accent);
+            image.raycastTarget = true;
+            var button = image.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            Text(image.rectTransform, "Label", label, 33, .02f, 0, .98f, 1, Navy);
+            return button;
+        }
+
+        private static TMP_InputField Field(Transform parent, string name, float x0, float y0,
+            float x1, float y1, int length)
+        {
+            var image = Image(parent, name, x0, y0, x1, y1, PanelColor);
+            image.raycastTarget = true;
+            var viewport = Box(image.rectTransform, "Viewport", .04f, .05f, .96f, .95f);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var label = Text(viewport, "Text", "", 38, 0, 0, 1, 1, White);
+            var field = image.gameObject.AddComponent<TMP_InputField>();
+            field.targetGraphic = image;
+            field.textViewport = viewport;
+            field.textComponent = label;
+            field.lineType = TMP_InputField.LineType.SingleLine;
+            field.characterLimit = length;
+            return field;
+        }
+
+        private static Sprite CreateRingAsset()
+        {
+            const string path = Project + "/Art/StepRing.png";
+            const int size = 128;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float distance = Vector2.Distance(new Vector2(x, y), new Vector2(63.5f, 63.5f));
+                byte alpha = (byte)(255 * Mathf.Clamp01(Mathf.Min(distance - 54, 63 - distance)));
+                pixels[y * size + x] = new Color32(255, 255, 255, alpha);
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            File.WriteAllBytes(path, texture.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        private static T LoadPrefab<T>(string name) where T : Component =>
+            AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "/UI/" + name + ".prefab").GetComponent<T>();
+
+        private static T SavePrefab<T>(T component, string path) where T : Component
+        {
+            var instance = component.gameObject;
+            var prefab = PrefabUtility.SaveAsPrefabAsset(instance, path);
+            UnityEngine.Object.DestroyImmediate(instance);
+            return prefab.GetComponent<T>();
+        }
+
+        private static void Bind(Component target, params object[] fields)
+        {
+            var serialized = new SerializedObject(target);
+            for (int i = 0; i < fields.Length; i += 2)
+            {
+                var property = serialized.FindProperty((string)fields[i]);
+                if (property == null)
+                    throw new InvalidOperationException($"Missing field {fields[i]} on {target.GetType().Name}");
+                if (fields[i + 1] is UnityEngine.Object[] items)
+                {
+                    property.arraySize = items.Length;
+                    for (int j = 0; j < items.Length; j++)
+                        property.GetArrayElementAtIndex(j).objectReferenceValue = items[j];
+                }
+                else
+                    property.objectReferenceValue = (UnityEngine.Object)fields[i + 1];
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        public static void WriteHierarchy()
+        {
+            var result = new StringBuilder();
+            foreach (var setting in EditorBuildSettings.scenes)
+            {
+                var scene = EditorSceneManager.OpenScene(setting.path);
+                result.AppendLine(scene.name);
+                foreach (var root in scene.GetRootGameObjects())
+                    AppendTree(result, root.transform, 1);
+                result.AppendLine();
+            }
+            result.AppendLine("Build Settings");
+            foreach (var (setting, index) in EditorBuildSettings.scenes.Select((scene, i) => (scene, i)))
+                result.AppendLine($"{index}: {setting.path} ({(setting.enabled ? "enabled" : "disabled")})");
+            Directory.CreateDirectory("Logs");
+            File.WriteAllText("Logs/Stage2A-Hierarchy.txt", result.ToString());
+            Debug.Log(result.ToString());
+        }
+
+        private static void AppendTree(StringBuilder buffer, Transform item, int depth)
+        {
+            buffer.Append(' ', depth * 2).Append(item.name);
+            if (!item.gameObject.activeSelf)
+                buffer.Append(" [inactive]");
+            buffer.AppendLine();
+            foreach (Transform child in item)
+                AppendTree(buffer, child, depth + 1);
+        }
+    }
+}

@@ -79,6 +79,7 @@ namespace StepVerse
             if (!GoalReached(before) && GoalReached(after))
             {
                 State.lifetimeXp += rules.dailyGoalXp;
+                State.lastGoalDay = State.dayKey;
                 var streak = Rewards.ApplyDay(State.streak, true, State.streak.restTokens > 0);
                 State.streak = streak.State;
                 State.bonusInk += streak.BonusInk;
@@ -101,8 +102,26 @@ namespace StepVerse
                 State.lifetimeXp -= rules.dailyGoalXp;
             State.streak = State.streakAtDayStart;
             State.unlocks = new List<string>(State.unlocksAtDayStart);
+            if (State.lastGoalDay == State.dayKey)
+                State.lastGoalDay = null;
+            bool squadClaimed = State.squadGoalAwarded;
             ClearToday();
+            if (squadClaimed)
+            {
+                State.squadGoalAwarded = true;
+                State.bonusInk = rules.squadGoalInk;
+            }
             PersistAndPublish();
+        }
+
+        public bool AwardSquadGoal()
+        {
+            if (State.squadGoalAwarded)
+                return false;
+            State.squadGoalAwarded = true;
+            State.bonusInk += rules.squadGoalInk;
+            PersistAndPublish();
+            return true;
         }
 
         private bool GoalReached(int steps) => steps >= rules.dailyGoal;
@@ -111,6 +130,7 @@ namespace StepVerse
         {
             State.todaySteps = State.milestoneMask = State.inkSpent = State.bonusInk = State.megaStamps = 0;
             State.source = StepSource.Simulated;
+            State.squadGoalAwarded = false;
         }
 
         private void UpdateUnlocks()
