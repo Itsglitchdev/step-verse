@@ -12,6 +12,24 @@ namespace StepVerse
         public static Dictionary<string, object> Fields(params (string Key, object Value)[] fields) =>
             fields.ToDictionary(p => p.Key, p => p.Value);
 
+        public static WallPixel? DecodePixel(DataNode node) =>
+            node["c"].Exists && node["u"].Exists && node["t"].Exists
+                ? new WallPixel((int)node["c"].Number, node["u"].Text, node["t"].Number)
+                : null;
+
+        public static Dictionary<string, object> EncodeMissionProgress(MissionProgress progress) =>
+            Fields(("early", progress.earlySteps), ("midday", progress.middaySteps), ("pixels", progress.pixels),
+                ("colors", progress.colors.ToDictionary(c => c.ToString(), _ => (object)true)));
+
+        private static MissionProgress DecodeMissionProgress(DataNode node) => new()
+        {
+            earlySteps = (int)node["early"].Number,
+            middaySteps = (int)node["midday"].Number,
+            pixels = (int)node["pixels"].Number,
+            colors = node["colors"].Children.Where(c => c.Value is true && int.TryParse(c.Key, out _))
+                .Select(c => int.Parse(c.Key)).ToList()
+        };
+
         public static string SourceName(StepSource source) => source switch
         {
             StepSource.Sensor => "sensor",
@@ -23,11 +41,23 @@ namespace StepVerse
         {
             if (remote == null)
                 return local;
+            local.missionProgress ??= new MissionProgress();
+            local.missionProgress.colors ??= new List<int>();
+            local.unlocks ??= new List<string>();
             if (local.dayKey == day && (remote.dayKey != day || local.todaySteps > remote.todaySteps))
             {
                 if (remote.dayKey == day)
                 {
                     local.inkSpent = Math.Max(local.inkSpent, remote.inkSpent);
+                    local.megaStampUsed |= remote.megaStampUsed;
+                    local.missionClaims |= remote.missionClaims;
+                    local.missionBonusClaimed |= remote.missionBonusClaimed;
+                    local.bonusInk = Math.Max(local.bonusInk, remote.bonusInk);
+                    local.missionProgress.earlySteps = Math.Max(local.missionProgress.earlySteps, remote.missionProgress.earlySteps);
+                    local.missionProgress.middaySteps = Math.Max(local.missionProgress.middaySteps, remote.missionProgress.middaySteps);
+                    local.missionProgress.pixels = Math.Max(local.missionProgress.pixels, remote.missionProgress.pixels);
+                    local.missionProgress.colors = local.missionProgress.colors.Union(remote.missionProgress.colors).ToList();
+                    local.unlocks = local.unlocks.Union(remote.unlocks).ToList();
                     local.milestoneMask |= remote.milestoneMask;
                     if (!local.squadGoalAwarded && remote.squadGoalAwarded)
                     {
@@ -60,6 +90,10 @@ namespace StepVerse
                 bonusInk = (int)today["bonusInk"].Number,
                 squadGoalAwarded = today["missionsDone"][SquadAwardKey].True,
                 megaStamps = goalHit ? rules.megaStampsPerGoal : 0,
+                megaStampUsed = today["megaStampUsed"].True,
+                missionClaims = (int)today["missionsDone"]["claims"].Number,
+                missionBonusClaimed = today["missionsDone"]["allClaimed"].True,
+                missionProgress = DecodeMissionProgress(today["missionProgress"]),
                 lastGoalDay = streak["lastGoalDay"].Text,
                 lifetimeSteps = lifetime["steps"].Number,
                 lifetimeXp = lifetime["xp"].Number,
@@ -101,7 +135,9 @@ namespace StepVerse
                     ("xp", s.lifetimeXp), ("createdAt", created)),
                 [$"{user}/today"] = Fields(("dayKey", s.dayKey), ("steps", s.todaySteps), ("source", source),
                     ("milestoneMask", s.milestoneMask), ("inkSpent", s.inkSpent), ("bonusInk", s.bonusInk),
-                    ("missionsDone", Fields((SquadAwardKey, s.squadGoalAwarded))), ("updatedAt", stamp)),
+                                        ("missionsDone", Fields((SquadAwardKey, s.squadGoalAwarded), ("claims", s.missionClaims),
+                        ("allClaimed", s.missionBonusClaimed))), ("missionProgress", EncodeMissionProgress(s.missionProgress)),
+                    ("megaStampUsed", s.megaStampUsed), ("updatedAt", stamp)),
                 [$"{user}/lifetime"] = Fields(("steps", s.lifetimeSteps), ("xp", s.lifetimeXp)),
                 [$"{user}/streak"] = Fields(("count", s.streak.count), ("lastGoalDay", s.lastGoalDay ?? ""),
                     ("restTokens", s.streak.restTokens)),

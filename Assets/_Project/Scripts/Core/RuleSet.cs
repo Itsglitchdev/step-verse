@@ -50,6 +50,8 @@ namespace StepVerse
         public int megaStampSize;
         public int megaStampsPerGoal;
         public int basePaletteColors;
+        public int canvasSize;
+        public BrushRule[] brushes;
         public int squareBrushSize;
         public int squareBrushCost;
         public int glitterBrushCost;

@@ -45,6 +45,32 @@ namespace StepVerse
             [path + "/" + Guid.NewGuid().ToString("N")] = value
         });
 
+        public Task PlacePixels(PixelPlacement placement) => Update(placement.Changes(Uid, SocialData.Now));
+
+        public IDisposable WatchPixels(string day, Action<int, WallPixel?> observer)
+        {
+            var previous = new Dictionary<int, WallPixel>();
+            return Watch($"canvas/{day}/pixels", snapshot =>
+            {
+                var current = new Dictionary<int, WallPixel>();
+                foreach (var item in snapshot.Children)
+                {
+                    if (!int.TryParse(item.Key, out int index))
+                        continue;
+                    var pixel = SocialData.DecodePixel(new DataNode(item.Value));
+                    if (!pixel.HasValue)
+                        continue;
+                    current[index] = pixel.Value;
+                    if (!previous.TryGetValue(index, out var old) || !old.Equals(pixel.Value))
+                        observer(index, pixel);
+                }
+                foreach (int index in previous.Keys)
+                    if (!current.ContainsKey(index))
+                        observer(index, null);
+                previous = current;
+            });
+        }
+
         public Task RegisterPresence() => Update(new Dictionary<string, object>
         {
             [$"presence/{Uid}"] = SocialData.Fields(("online", true), ("lastSeen", SocialData.Now))

@@ -22,6 +22,9 @@ namespace StepVerse
         private int changeVersion = 1;
         private int sentVersion;
         private bool sending;
+        private bool started;
+        private bool writingCanvas;
+        private string syncedDay;
         private bool disposed;
         private bool immediate = true;
         private bool seenInitialFeed;
@@ -58,6 +61,9 @@ namespace StepVerse
 
         public void Start()
         {
+            if (started)
+                return;
+            started = true;
             game.Events.StepsChanged += OnSteps;
             game.Events.MilestoneReached += OnMilestone;
             backend.ConnectionChanged += OnConnection;
@@ -205,9 +211,37 @@ namespace StepVerse
                 throw new InvalidOperationException("Leave your current squad first.");
         }
 
-        public async void Tick(double time, bool flush = false)
+        public void RequestProgressSync() => immediate = true;
+
+        public async Task WithCanvasWrite(double time, Func<Task> write)
         {
-            if (disposed || sending || (!Connected && !flush) || (!flush && time < nextRetry))
+            if (writingCanvas || !Connected)
+                throw new InvalidOperationException("Reconnect before painting.");
+            writingCanvas = true;
+            try
+            {
+                var deadline = DateTime.UtcNow.AddSeconds(4);
+                while (sending && Connected && DateTime.UtcNow < deadline)
+                    await Task.Delay(15);
+                if (sending || !Connected)
+                    throw new InvalidOperationException("Progress sync is pending. Please try again.");
+                if (syncedDay != game.State.dayKey)
+                    await Sync(time, true, true);
+                if (!Connected || syncedDay != game.State.dayKey)
+                    throw new InvalidOperationException("Progress sync is pending. Please try again.");
+                await write();
+            }
+            finally
+            {
+                writingCanvas = false;
+            }
+        }
+
+        public async void Tick(double time, bool flush = false) => await Sync(time, flush);
+
+        private async Task Sync(double time, bool flush, bool insideCanvas = false)
+        {
+            if (disposed || sending || (writingCanvas && !insideCanvas) || (!Connected && !flush) || (!flush && time < nextRetry))
                 return;
 
             var state = game.State;
@@ -228,6 +262,7 @@ namespace StepVerse
                     await backend.Update(SocialData.Snapshot(Uid, handle, Squad, created, game));
                     sentVersion = version;
                     schedule.Sent(updateDay, updateSteps, time);
+                    syncedDay = updateDay;
                 }
 
                 while (feedQueue.Count > 0)

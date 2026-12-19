@@ -22,7 +22,12 @@ namespace StepVerse
         [SerializeField] private MissionsView missions;
         [SerializeField] private MapCarouselView maps;
         private GameServices services;
-        private bool squad;
+        private static bool openedDevCanvas;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetDevLaunch() => openedDevCanvas = false;
+        [SerializeField] private Button collectionButton;
+        [SerializeField] private CollectionView collection;
 
         private async void Start()
         {
@@ -49,8 +54,12 @@ namespace StepVerse
             soloButton.onClick.AddListener(SelectSolo);
             squadButton.onClick.AddListener(SelectSquad);
             leaderboardButton.onClick.AddListener(OpenLeaderboard);
-            missionsButton.onClick.AddListener(() => missions.Open(services.Rules, services.Session.State.dayKey, squad));
+            missionsButton.onClick.AddListener(() => missions.Open(services, toasts));
 
+            collectionButton.onClick.AddListener(() => collection.Open(services));
+            mode.text = services.SquadMode ? "Squad" : "Solo";
+            services.Session.Events.LevelUp += LevelUp;
+            services.Session.Events.StreakUnlocked += StreakUnlocked;
             services.Session.Events.StepsChanged += Refresh;
             services.Session.Events.MilestoneReached += Milestone;
             services.Social.Toast += toasts.Show;
@@ -60,19 +69,24 @@ namespace StepVerse
             RefreshSocial();
             if (FirebaseStartupTrace.AutoLogin)
                 FirebaseStartupTrace.Phase($"Lobby: ready, backend={(services.Social.IsMock ? "MOCK" : "Firebase")}");
+            if (CanvasLaunch.AutoOpen && !openedDevCanvas)
+            {
+                openedDevCanvas = true;
+                UnityEngine.SceneManagement.SceneManager.LoadScene("MapCanvas");
+            }
         }
 
         private void OnProgressLoadFailed(string message) => loading.text = message;
 
         private void SelectSolo()
         {
-            squad = false;
+            services.SquadMode = false;
             mode.text = "Solo";
         }
 
         private void SelectSquad()
         {
-            squad = true;
+            services.SquadMode = true;
             mode.text = "Squad";
             leaderboard.Close();
             squadView.Open();
@@ -97,6 +111,9 @@ namespace StepVerse
             stepRing.SetProgress(steps, services.Rules);
         }
 
+        private void LevelUp(int level) => toasts.Show($"Level {level} unlocked");
+        private void StreakUnlocked(string unlock) => toasts.Show($"Streak unlock · {unlock}");
+
         private void Milestone(MilestoneRule rule) => toasts.Show($"{Number(rule.steps)} reached, +{rule.ink} ink");
 
         private void RefreshSocial()
@@ -113,6 +130,8 @@ namespace StepVerse
                 services.ProgressLoadFailed -= OnProgressLoadFailed;
             if (services == null || services.Session == null)
                 return;
+            services.Session.Events.LevelUp -= LevelUp;
+            services.Session.Events.StreakUnlocked -= StreakUnlocked;
             services.Session.Events.StepsChanged -= Refresh;
             services.Session.Events.MilestoneReached -= Milestone;
             services.Social.Toast -= toasts.Show;

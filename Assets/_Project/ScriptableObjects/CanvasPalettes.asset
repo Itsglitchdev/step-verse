@@ -1,0 +1,190 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0df13e3b0bef3a148afa904c5c87a5f5, type: 3}
+  m_Name: CanvasPalettes
+  m_EditorClassIdentifier: 
+  palettes:
+  - name: Base
+    unlock: 
+    colors:
+    - serializedVersion: 2
+      rgba: 4280424466
+    - serializedVersion: 2
+      rgba: 4283711540
+    - serializedVersion: 2
+      rgba: 4286935142
+    - serializedVersion: 2
+      rgba: 4289962648
+    - serializedVersion: 2
+      rgba: 4292728272
+    - serializedVersion: 2
+      rgba: 4294703865
+    - serializedVersion: 2
+      rgba: 4281408667
+    - serializedVersion: 2
+      rgba: 4284696560
+    - serializedVersion: 2
+      rgba: 4282218730
+    - serializedVersion: 2
+      rgba: 4283878136
+    - serializedVersion: 2
+      rgba: 4284139407
+    - serializedVersion: 2
+      rgba: 4286817074
+    - serializedVersion: 2
+      rgba: 4292126779
+    - serializedVersion: 2
+      rgba: 4292113730
+    - serializedVersion: 2
+      rgba: 4291253372
+    - serializedVersion: 2
+      rgba: 4289224665
+  - name: Pastel
+    unlock: Pastel palette
+    colors:
+    - serializedVersion: 2
+      rgba: 4292465407
+    - serializedVersion: 2
+      rgba: 4290240767
+    - serializedVersion: 2
+      rgba: 4289393151
+    - serializedVersion: 2
+      rgba: 4290049241
+    - serializedVersion: 2
+      rgba: 4292341693
+    - serializedVersion: 2
+      rgba: 4294306232
+    - serializedVersion: 2
+      rgba: 4294495679
+    - serializedVersion: 2
+      rgba: 4294430179
+    - serializedVersion: 2
+      rgba: 4293118194
+    - serializedVersion: 2
+      rgba: 4292205560
+    - serializedVersion: 2
+      rgba: 4292140775
+    - serializedVersion: 2
+      rgba: 4294240481
+    - serializedVersion: 2
+      rgba: 4293842386
+    - serializedVersion: 2
+      rgba: 4291737497
+    - serializedVersion: 2
+      rgba: 4290497457
+    - serializedVersion: 2
+      rgba: 4291931605
+  - name: Neon
+    unlock: Neon palette
+    colors:
+    - serializedVersion: 2
+      rgba: 4294965030
+    - serializedVersion: 2
+      rgba: 4291290166
+    - serializedVersion: 2
+      rgba: 4286577176
+    - serializedVersion: 2
+      rgba: 4280614822
+    - serializedVersion: 2
+      rgba: 4280811497
+    - serializedVersion: 2
+      rgba: 4280210943
+    - serializedVersion: 2
+      rgba: 4280453887
+    - serializedVersion: 2
+      rgba: 4281619967
+    - serializedVersion: 2
+      rgba: 4286131455
+    - serializedVersion: 2
+      rgba: 4293346550
+    - serializedVersion: 2
+      rgba: 4294927045
+    - serializedVersion: 2
+      rgba: 4294921600
+    - serializedVersion: 2
+      rgba: 4294924864
+    - serializedVersion: 2
+      rgba: 4292166728
+    - serializedVersion: 2
+      rgba: 4283966003
+    - serializedVersion: 2
+      rgba: 4294311359
+  - name: Sunset
+    unlock: Sunset palette
+    colors:
+    - serializedVersion: 2
+      rgba: 4289522431
+    - serializedVersion: 2
+      rgba: 4285977087
+    - serializedVersion: 2
+      rgba: 4284722175
+    - serializedVersion: 2
+      rgba: 4284449531
+    - serializedVersion: 2
+      rgba: 4284178925
+    - serializedVersion: 2
+      rgba: 4284040403
+    - serializedVersion: 2
+      rgba: 4284101818
+    - serializedVersion: 2
+      rgba: 4284888726
+    - serializedVersion: 2
+      rgba: 4284889203
+    - serializedVersion: 2
+      rgba: 4284429404
+    - serializedVersion: 2
+      rgba: 4284689741
+    - serializedVersion: 2
+      rgba: 4283967038
+    - serializedVersion: 2
+      rgba: 4283375668
+    - serializedVersion: 2
+      rgba: 4282983212
+    - serializedVersion: 2
+      rgba: 4283443753
+    - serializedVersion: 2
+      rgba: 4284429365
+  - name: Aurora
+    unlock: Aurora palette
+    colors:
+    - serializedVersion: 2
+      rgba: 4281080073
+    - serializedVersion: 2
+      rgba: 4282723602
+    - serializedVersion: 2
+      rgba: 4285025560
+    - serializedVersion: 2
+      rgba: 4287068452
+    - serializedVersion: 2
+      rgba: 4288718117
+    - serializedVersion: 2
+      rgba: 4289120825
+    - serializedVersion: 2
+      rgba: 4290110824
+    - serializedVersion: 2
+      rgba: 4291099059
+    - serializedVersion: 2
+      rgba: 4293263326
+    - serializedVersion: 2
+      rgba: 4292664933
+    - serializedVersion: 2
+      rgba: 4293704010
+    - serializedVersion: 2
+      rgba: 4292639815
+    - serializedVersion: 2
+      rgba: 4290072930
+    - serializedVersion: 2
+      rgba: 4291191177
+    - serializedVersion: 2
+      rgba: 4292444603
+    - serializedVersion: 2
+      rgba: 4294424548

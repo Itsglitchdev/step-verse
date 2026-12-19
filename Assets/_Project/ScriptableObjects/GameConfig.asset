@@ -24,6 +24,28 @@ MonoBehaviour:
     megaStampSize: 5
     megaStampsPerGoal: 1
     basePaletteColors: 16
+    canvasSize: 64
+    brushes:
+    - name: 1x1
+      unlock:
+      size: 1
+      cost: 1
+      randomColor: 0
+    - name: 2x2
+      unlock: 2x2 brush
+      size: 2
+      cost: 4
+      randomColor: 0
+    - name: Glitter
+      unlock: Glitter brush
+      size: 1
+      cost: 2
+      randomColor: 1
+    - name: Rainbow
+      unlock: Rainbow brush
+      size: 1
+      cost: 1
+      randomColor: 1
     squareBrushSize: 2
     squareBrushCost: 4
     glitterBrushCost: 2

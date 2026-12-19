@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace StepVerse
@@ -16,6 +18,8 @@ namespace StepVerse
         Task Update(IReadOnlyDictionary<string, object> changes);
         Task Publish(string path, object value);
         Task RegisterPresence();
+        Task PlacePixels(PixelPlacement placement);
+        IDisposable WatchPixels(string day, Action<int, WallPixel?> observer);
         IDisposable Watch(string path, Action<DataNode> observer, string order = null, int last = 0);
     }
 
@@ -23,10 +27,26 @@ namespace StepVerse
     {
         public object Value { get; }
         public DataNode(object value) => Value = value;
-        public IEnumerable<KeyValuePair<string, object>> Children =>
-            Value is IDictionary<string, object> map ? map : Array.Empty<KeyValuePair<string, object>>();
-        public DataNode this[string key] =>
-            new(Value is IDictionary<string, object> map && map.TryGetValue(key, out object child) ? child : null);
+        public IEnumerable<KeyValuePair<string, object>> Children => Value switch
+        {
+            IDictionary<string, object> map => map,
+            IList<object> list => list.Select((entry, i) =>
+                new KeyValuePair<string, object>(i.ToString(CultureInfo.InvariantCulture), entry)).Where(entry => entry.Value != null),
+            _ => Array.Empty<KeyValuePair<string, object>>()
+        };
+
+        public DataNode this[string key]
+        {
+            get
+            {
+                if (Value is IDictionary<string, object> map && map.TryGetValue(key, out object child))
+                    return new DataNode(child);
+                if (Value is IList<object> list && int.TryParse(key, NumberStyles.None,
+                    CultureInfo.InvariantCulture, out int index) && index < list.Count)
+                    return new DataNode(list[index]);
+                return new DataNode(null);
+            }
+        }
         public bool Exists => Value != null;
         public string Text => Value as string ?? "";
         public long Number => Value is IConvertible ? Convert.ToInt64(Value) : 0;

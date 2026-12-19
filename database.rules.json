@@ -3,7 +3,7 @@
     "users": {
       "$uid": {
         ".read": "auth != null && auth.uid == $uid",
-        ".write": "auth != null && auth.uid == $uid && newData.exists() && (!data.child('today').exists() || (newData.child('today').exists() && newData.child('today/inkSpent').isNumber() && ((newData.child('today/dayKey').val() > data.child('today/dayKey').val()) || newData.child('today/inkSpent').val() >= data.child('today/inkSpent').val())))",
+        ".write": "auth != null && auth.uid == $uid && newData.exists() && (!data.child('today').exists() || (newData.child('today').exists() && newData.child('today/inkSpent').isNumber() && ((newData.child('today/dayKey').val() > data.child('today/dayKey').val()) || newData.child('today/inkSpent').val() >= data.child('today/inkSpent').val()))) && (data.child('today/megaStampUsed').val() != true || newData.child('today/megaStampUsed').val() == true || newData.child('today/dayKey').val() > data.child('today/dayKey').val())",
         "today": {
           "inkSpent": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() || newData.val() >= data.val() || newData.parent().child('dayKey').val() > data.parent().child('dayKey').val())"
@@ -75,8 +75,8 @@
         ".read": "auth != null",
         "pixels": {
           "$index": {
-            ".write": "auth != null && $index.matches(/^(0|[1-9][0-9]{0,2}|[1-3][0-9]{3}|40[0-8][0-9]|409[0-5])$/) && newData.child('u').val() == auth.uid",
-            ".validate": "newData.hasChildren(['c','u','t']) && newData.child('c').isNumber() && newData.child('c').val() >= 0 && newData.child('c').val() <= 255 && newData.child('c').val() % 1 == 0 && newData.child('t').isNumber()"
+            ".write": "auth != null && $index.matches(/^(0|[1-9][0-9]{0,2}|[1-3][0-9]{3}|40[0-8][0-9]|409[0-5])$/) && newData.child('u').val() == auth.uid && root.child('users').child(auth.uid).child('today').child('dayKey').val() == $day && newData.parent().parent().parent().parent().child('users').child(auth.uid).child('today').child('dayKey').val() == $day && ((newData.parent().parent().parent().parent().child('users').child(auth.uid).child('today').child('inkSpent').val() > root.child('users').child(auth.uid).child('today').child('inkSpent').val() && (!data.exists() || data.child('u').val() == auth.uid || now - data.child('t').val() >= 30000)) || (root.child('users').child(auth.uid).child('today').child('megaStampUsed').val() != true && newData.parent().parent().parent().parent().child('users').child(auth.uid).child('today').child('megaStampUsed').val() == true && newData.parent().parent().parent().parent().child('users').child(auth.uid).child('today').child('steps').val() >= 10000))",
+            ".validate": "newData.hasChildren(['c','u','t']) && newData.child('c').isNumber() && newData.child('c').val() >= 0 && newData.child('c').val() <= 255 && newData.child('c').val() % 1 == 0 && newData.child('t').isNumber() && newData.child('t').val() == now"
           }
         }
       }

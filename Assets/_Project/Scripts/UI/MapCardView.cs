@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace StepVerse
@@ -9,7 +10,7 @@ namespace StepVerse
         public void Bind(ToastView toasts)
         {
             if (action.interactable)
-                action.onClick.AddListener(() => toasts.Show("Step Canvas opens in a later stage."));
+                action.onClick.AddListener(() => SceneManager.LoadScene("MapCanvas"));
         }
     }
 }

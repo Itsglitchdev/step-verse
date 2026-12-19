@@ -12,6 +12,7 @@ namespace StepVerse
         public EventBus Events { get; } = new();
         public GameState State { get; }
         public RewardEngine Rewards { get; }
+        public MissionService Missions { get; }
         public int Ink => RewardEngine.InkBalance(Rewards.InkFromSteps(State.todaySteps), State.bonusInk, State.inkSpent);
         public int Level => Rewards.LevelForXp(State.lifetimeXp);
 
@@ -21,7 +22,10 @@ namespace StepVerse
             this.save = save;
             this.clock = clock;
             Rewards = new RewardEngine(rules);
+            Missions = new MissionService(rules);
             State = initial ?? save.Load();
+            State.missionProgress ??= new MissionProgress();
+            State.missionProgress.colors ??= new List<int>();
             State.unlocks ??= new List<string>();
             State.unlocksAtDayStart ??= new List<string>();
             RefreshDay();
@@ -61,8 +65,10 @@ namespace StepVerse
 
             int oldLevel = Level;
             State.todaySteps = after;
+            Missions.RecordSteps(State.missionProgress, after - before, clock.Now.Hour);
             State.source = source;
             State.lifetimeSteps += after - before;
+            var existingUnlocks = new HashSet<string>(State.unlocks);
             State.lifetimeXp += Rewards.XpFromSteps(after) - Rewards.XpFromSteps(before);
             var earned = Rewards.NewMilestones(before, after, (MilestoneSet)State.milestoneMask);
             State.milestoneMask |= (int)earned;
@@ -92,6 +98,9 @@ namespace StepVerse
                     Events.PublishMilestone(rules.milestones[i]);
             if (Level > oldLevel)
                 Events.PublishLevel(Level);
+            foreach (var unlock in rules.streakUnlocks)
+                if (State.unlocks.Contains(unlock.unlock) && !existingUnlocks.Contains(unlock.unlock))
+                    Events.PublishStreakUnlock(unlock.unlock);
         }
 
         public void ResetDay()
@@ -100,16 +109,35 @@ namespace StepVerse
             State.lifetimeXp -= Rewards.XpFromSteps(State.todaySteps);
             if (GoalReached(State.todaySteps))
                 State.lifetimeXp -= rules.dailyGoalXp;
+            int spent = State.inkSpent;
+            bool stampUsed = State.megaStampUsed;
+            int claims = State.missionClaims;
+            bool missionBonus = State.missionBonusClaimed;
+            var painted = new MissionProgress { pixels = State.missionProgress.pixels, colors = State.missionProgress.colors };
+            string sticker = $"Daily sticker {State.dayKey}";
             State.streak = State.streakAtDayStart;
             State.unlocks = new List<string>(State.unlocksAtDayStart);
             if (State.lastGoalDay == State.dayKey)
                 State.lastGoalDay = null;
             bool squadClaimed = State.squadGoalAwarded;
             ClearToday();
+            State.inkSpent = spent;
+            State.megaStampUsed = stampUsed;
+            State.missionClaims = claims;
+            State.missionBonusClaimed = missionBonus;
+            State.missionProgress = painted;
+            for (int i = 0; i < rules.missions.Length; i++)
+                if (MissionService.Claimed(State, i))
+                    State.bonusInk += rules.missions[i].ink;
+            if (missionBonus)
+            {
+                State.bonusInk += rules.allMissionsInk;
+                AddUnlock(sticker);
+            }
             if (squadClaimed)
             {
                 State.squadGoalAwarded = true;
-                State.bonusInk = rules.squadGoalInk;
+                State.bonusInk += rules.squadGoalInk;
             }
             PersistAndPublish();
         }
@@ -124,12 +152,40 @@ namespace StepVerse
             return true;
         }
 
+        public bool CanStamp => State.megaStamps > 0 && !State.megaStampUsed;
+
+        public bool CommitPixels(PixelPlacement placement)
+        {
+            if (State.dayKey != placement.Day || (placement.Stamp && !CanStamp))
+                return false;
+            State.inkSpent = placement.InkSpent;
+            placement.Progress.earlySteps = State.missionProgress.earlySteps;
+            placement.Progress.middaySteps = State.missionProgress.middaySteps;
+            State.missionProgress = placement.Progress;
+            if (placement.Stamp)
+                State.megaStampUsed = true;
+            PersistAndPublish();
+            return true;
+        }
+
+        public bool ClaimMission(int index, bool squad, long total, int members)
+        {
+            if (!Missions.Claim(State, index, squad, total, members))
+                return false;
+            PersistAndPublish();
+            return true;
+        }
+
         private bool GoalReached(int steps) => steps >= rules.dailyGoal;
 
         private void ClearToday()
         {
             State.todaySteps = State.milestoneMask = State.inkSpent = State.bonusInk = State.megaStamps = 0;
             State.source = StepSource.Simulated;
+            State.missionProgress = new MissionProgress();
+            State.missionClaims = 0;
+            State.missionBonusClaimed = false;
+            State.megaStampUsed = false;
             State.squadGoalAwarded = false;
         }
 

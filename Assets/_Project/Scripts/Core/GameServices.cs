@@ -19,6 +19,7 @@ namespace StepVerse
         public IBackend Backend { get; private set; }
         public string Handle { get; private set; }
         public float AutoSpeed { get; set; }
+        public bool SquadMode { get; set; }
         public event Action<string> ProgressLoadFailed;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

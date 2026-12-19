@@ -144,6 +144,65 @@ namespace StepVerse
         public Task Publish(string path, object value) =>
             RunAsync("publish", () => DatabaseRoot().Child(path).Push().SetValueAsync(value));
 
+        public Task PlacePixels(PixelPlacement placement) => RunAsync("place pixels", () =>
+            DatabaseRoot().UpdateChildrenAsync(placement.Changes(Uid, ServerValue.Timestamp)));
+
+        public IDisposable WatchPixels(string day, Action<int, WallPixel?> observer)
+        {
+            RequireSuccessfulRead();
+            return Run("attach canvas listeners", () =>
+            {
+                var path = DatabaseRoot().Child($"canvas/{day}/pixels");
+                bool active = true;
+                void Receive(ChildChangedEventArgs change, bool removed)
+                {
+                    void Deliver()
+                    {
+                        if (!active)
+                            return;
+                        try
+                        {
+                            RequireMainThread();
+                            if (change.DatabaseError != null)
+                                throw new InvalidOperationException(change.DatabaseError.Message);
+                            if (int.TryParse(change.Snapshot.Key, out int index))
+                                observer(index, removed ? null : SocialData.DecodePixel(new DataNode(change.Snapshot.Value)));
+                        }
+                        catch (Exception error) { FirebaseStartupTrace.Failure("canvas listener", error); }
+                    }
+
+                    if (Thread.CurrentThread.ManagedThreadId == mainThread) Deliver();
+                    else unity.Post(_ => Deliver(), null);
+                }
+
+                void Upsert(object sender, ChildChangedEventArgs args) => Receive(args, false);
+                void Remove(object sender, ChildChangedEventArgs args) => Receive(args, true);
+                path.ChildAdded += Upsert;
+                path.ChildChanged += Upsert;
+                path.ChildRemoved += Remove;
+                return new Subscription(() =>
+                {
+                    active = false;
+                    void Detach()
+                    {
+                        try
+                        {
+                            Run("detach canvas listeners", () =>
+                            {
+                                path.ChildAdded -= Upsert;
+                                path.ChildChanged -= Upsert;
+                                path.ChildRemoved -= Remove;
+                                return true;
+                            });
+                        }
+                        catch (Exception) { }
+                    }
+                    if (Thread.CurrentThread.ManagedThreadId == mainThread) Detach();
+                    else unity.Post(_ => Detach(), null);
+                });
+            });
+        }
+
         public async Task RegisterPresence()
         {
             RequireSuccessfulRead();

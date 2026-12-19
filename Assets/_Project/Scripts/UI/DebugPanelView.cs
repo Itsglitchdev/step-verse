@@ -39,6 +39,7 @@ namespace StepVerse
                 speed.text = owner.AutoSpeed.ToString(CultureInfo.InvariantCulture);
             });
             reset.onClick.AddListener(() => { toasts.Clear(); owner.Simulator.ResetDay(); });
+            advance.gameObject.SetActive(Debug.isDebugBuild);
             advance.onClick.AddListener(() => { toasts.Clear(); owner.Simulator.AdvanceDay(); });
             close.onClick.AddListener(Toggle);
         }

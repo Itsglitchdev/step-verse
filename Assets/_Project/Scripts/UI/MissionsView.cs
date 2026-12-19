@@ -1,5 +1,4 @@
-using System.Globalization;
-using System.Linq;
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,24 +8,65 @@ namespace StepVerse
     public sealed class MissionsView : MonoBehaviour
     {
         [SerializeField] private Button close;
-        [SerializeField] private TMP_Text summary, note;
+        [SerializeField] private TMP_Text[] rows;
+        [SerializeField] private Button[] claims;
+        [SerializeField] private TMP_Text[] labels;
+        [SerializeField] private TMP_Text note;
+        private GameServices services;
+        private ToastView toasts;
+        private int[] selected;
 
-        private void Awake() => close.onClick.AddListener(() => gameObject.SetActive(false));
-
-        public void Open(RuleSet rules, string dayKey, bool squad)
+        public void Open(GameServices owner, ToastView toastView)
         {
-            var daily = rules.missions.ToArray();
-            var random = new System.Random(int.Parse(dayKey.Replace("-", ""), CultureInfo.InvariantCulture));
-            for (int i = daily.Length - 1; i > 0; i--)
-            {
-                int index = random.Next(i + 1);
-                (daily[i], daily[index]) = (daily[index], daily[i]);
-            }
-
-            summary.text = string.Join("\n\n", daily.Take(rules.missionCount).Select(m =>
-                $"{m.name}   +{m.ink} ink\n{m.description} · {LobbyView.Number(m.target)}"));
-            note.text = squad ? "Squad preview" : "Solo preview";
+            services = owner;
+            toasts = toastView;
             gameObject.SetActive(true);
+            Refresh();
+        }
+
+        private void Awake()
+        {
+            close.onClick.AddListener(() => gameObject.SetActive(false));
+            for (int i = 0; i < claims.Length; i++)
+            {
+                int row = i;
+                claims[i].onClick.AddListener(() => Claim(row));
+            }
+        }
+
+        private void Update()
+        {
+            if (services != null)
+                Refresh();
+        }
+
+        private void Refresh()
+        {
+            var session = services.Session;
+            var state = session.State;
+            selected = session.Missions.Select(state.dayKey);
+            for (int i = 0; i < selected.Length; i++)
+            {
+                int index = selected[i];
+                var rule = services.Rules.missions[index];
+                long value = session.Missions.Progress(state, index, services.SquadMode, services.Social.SquadSteps);
+                long target = session.Missions.Target(index, services.SquadMode, services.Social.MemberCount);
+                bool claimed = MissionService.Claimed(state, index);
+                rows[i].text = $"{rule.name}\n{LobbyView.Number(Math.Min(value, target))} / {LobbyView.Number(target)}";
+                claims[i].interactable = !claimed && value >= target;
+                labels[i].text = claimed ? "Claimed" : $"Claim +{rule.ink}";
+            }
+            note.text = state.missionBonusClaimed ? "Daily sticker unlocked" : $"Claim all three for +{services.Rules.allMissionsInk} ink and a sticker";
+        }
+
+        private void Claim(int row)
+        {
+            var social = services.Social;
+            if (!services.Session.ClaimMission(selected[row], services.SquadMode, social.SquadSteps, social.MemberCount))
+                return;
+            social.RequestProgressSync();
+            toasts.Show($"+{services.Rules.missions[selected[row]].ink} ink · mission claimed");
+            Refresh();
         }
     }
 }

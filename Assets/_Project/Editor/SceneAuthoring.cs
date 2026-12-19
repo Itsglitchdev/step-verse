@@ -14,7 +14,7 @@ using UnityEngine.UI;
 
 namespace StepVerse.Editor
 {
-    public static class SceneAuthoring
+    public static partial class SceneAuthoring
     {
         private const string Project = "Assets/_Project";
         private const string BootPath = Project + "/Scenes/Boot/Boot.unity";
@@ -40,6 +40,7 @@ namespace StepVerse.Editor
                 throw new InvalidOperationException("TextMeshPro default font is missing.");
 
             CreateRingAsset();
+            AuthorCanvasAssets();
             var boot = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             var serviceAsset = CreateServicePrefab();
             CreateRow("LeaderboardRow", 29, 37, TextAlignmentOptions.TopLeft);
@@ -58,16 +59,22 @@ namespace StepVerse.Editor
             var card = LoadPrefab<MapCardView>("MapCard");
             BuildLobby(ring, boardRow, memberRow, toast, card);
             EditorSceneManager.SaveScene(lobby, LobbyPath);
+            var canvas = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            font = TMP_Settings.defaultFontAsset;
+            BuildCanvas(LoadPrefab<TMP_Text>("LeaderboardRow"), LoadPrefab<TMP_Text>("SquadMemberRow"),
+                LoadPrefab<TMP_Text>("Toast"), AssetDatabase.LoadAssetAtPath<Sprite>(Project + "/Art/StepRing.png"));
+            EditorSceneManager.SaveScene(canvas, CanvasPath);
             EditorBuildSettings.scenes = new[]
             {
                 new EditorBuildSettingsScene(BootPath, true),
-                new EditorBuildSettingsScene(LobbyPath, true)
+                new EditorBuildSettingsScene(LobbyPath, true),
+                new EditorBuildSettingsScene(CanvasPath, true)
             };
             AssetDatabase.SaveAssets();
             WriteHierarchy();
             if (!Application.isBatchMode)
                 EditorSceneManager.OpenScene(BootPath);
-            Debug.Log("STEPVERSE_SCENES_SAVED: Boot and Lobby");
+            Debug.Log("STEPVERSE_SCENES_SAVED: Boot, Lobby and MapCanvas");
         }
 
         private static GameServices CreateServicePrefab()
@@ -143,11 +150,13 @@ namespace StepVerse.Editor
             var maps = BuildCarousel(body, card);
             var missionsButton = Button(body, "Missions", "Daily missions", .08f, .13f, .48f, .19f);
             var leaderboardButton = Button(body, "Leaderboard", "Leaderboard", .52f, .13f, .92f, .19f);
+            var collectionButton = Button(body, "Collection", "Collection", .30f, .075f, .70f, .124f);
             var connection = Connection(body);
             var debug = BuildDebug(body);
             var missions = BuildMissions(body);
             var leaderboard = BuildLeaderboard(body, boardRow);
             var squadView = BuildSquad(body, memberRow);
+            var collection = BuildCollection(body);
             var toastArea = Box(body, "Toast area", 0, 0, 1, 1);
             var normal = Box(toastArea, "Normal toast host", .07f, .04f, .93f, .12f);
             var aboveDebug = Box(toastArea, "Debug toast host", .07f, .49f, .93f, .53f);
@@ -159,7 +168,7 @@ namespace StepVerse.Editor
                 "xpFill", fill.rectTransform, "stepRing", ring, "debug", debug, "toasts", toasts, "connection", connection,
                 "soloButton", solo, "squadButton", squad, "leaderboardButton", leaderboardButton,
                 "missionsButton", missionsButton, "mode", mode, "squadView", squadView, "leaderboard", leaderboard,
-                "missions", missions, "maps", maps);
+                "missions", missions, "maps", maps, "collectionButton", collectionButton, "collection", collection);
         }
 
         private static RectTransform SceneRoot()
@@ -272,14 +281,23 @@ namespace StepVerse.Editor
 
         private static MissionsView BuildMissions(RectTransform root)
         {
-            var panel = Image(root, "Missions panel", .08f, .20f, .92f, .55f, PanelColor).rectTransform;
+            var panel = Image(root, "Missions panel", .08f, .20f, .92f, .56f, PanelColor).rectTransform;
             panel.GetComponent<Image>().raycastTarget = true;
             Text(panel, "Mission title", "Today's missions", 49, .08f, .79f, .92f, .98f, Accent);
-            var summary = Text(panel, "Mission list", "", 31, .07f, .26f, .93f, .79f, White);
-            var note = Text(panel, "Mission note", "Solo preview", 23, .09f, .17f, .91f, .26f, Accent);
+            var rows = new TMP_Text[3];
+            var labels = new TMP_Text[3];
+            var claims = new Button[3];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                float y = .65f - i * .16f;
+                rows[i] = Text(panel, $"Mission {i + 1}", "", 31, .06f, y, .62f, y + .14f, White);
+                claims[i] = Button(panel, $"Claim mission {i + 1}", "Claim", .64f, y + .01f, .94f, y + .13f);
+                labels[i] = claims[i].GetComponentInChildren<TMP_Text>();
+            }
+            var note = Text(panel, "Mission note", "", 23, .05f, .18f, .95f, .28f, Accent);
             var close = Button(panel, "Close missions", "Close", .28f, .04f, .72f, .16f);
             var view = panel.gameObject.AddComponent<MissionsView>();
-            Bind(view, "summary", summary, "note", note, "close", close);
+            Bind(view, "rows", rows, "note", note, "close", close, "claims", claims, "labels", labels);
             panel.gameObject.SetActive(false);
             return view;
         }

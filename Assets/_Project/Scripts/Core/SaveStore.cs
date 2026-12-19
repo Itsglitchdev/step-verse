@@ -15,6 +15,10 @@ namespace StepVerse
         public bool squadGoalAwarded;
         public string lastGoalDay;
         public int megaStamps;
+        public bool megaStampUsed;
+        public int missionClaims;
+        public bool missionBonusClaimed;
+        public MissionProgress missionProgress = new();
         public long lifetimeXp;
         public long lifetimeSteps;
         public StreakState streak;
