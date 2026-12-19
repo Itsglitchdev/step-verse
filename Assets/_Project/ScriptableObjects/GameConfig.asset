@@ -1,0 +1,138 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29335c9b90e3491ca65556d46ef60201, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier:
+  rules:
+    dailyGoal: 10000
+    rewardCap: 20000
+    stepsPerInk: 100
+    stepsPerXp: 10
+    dailyGoalXp: 100
+    pixelCost: 1
+    pixelCooldownSeconds: 30
+    stepsPerSecond: 4
+    megaStampSize: 5
+    megaStampsPerGoal: 1
+    basePaletteColors: 16
+    squareBrushSize: 2
+    squareBrushCost: 4
+    glitterBrushCost: 2
+    streakInkPerDay: 5
+    streakBonusMaxDays: 7
+    restTokenInterval: 7
+    maxRestTokens: 1
+    missionCount: 3
+    allMissionsInk: 20
+    squadStepsPerMember: 8000
+    squadMemberSnapshotHour: 12
+    squadGoalInk: 25
+    maxNotificationsPerDay: 1
+    notificationsEnabledByDefault: 0
+    simulatedIncrements: 0a00000064000000e8030000
+    milestones:
+    - steps: 2500
+      ink: 10
+      megaStamp: 0
+    - steps: 5000
+      ink: 20
+      megaStamp: 0
+    - steps: 7500
+      ink: 30
+      megaStamp: 0
+    - steps: 10000
+      ink: 50
+      megaStamp: 1
+    levels:
+    - level: 1
+      xp: 0
+      unlocks:
+      - Base palette
+      - Default gremlin
+    - level: 2
+      xp: 1000
+      unlocks:
+      - Hoodie skin
+    - level: 3
+      xp: 2500
+      unlocks:
+      - Pastel palette
+    - level: 4
+      xp: 5000
+      unlocks:
+      - 2x2 brush
+    - level: 5
+      xp: 8000
+      unlocks:
+      - Neon palette
+    - level: 6
+      xp: 12000
+      unlocks:
+      - Emote pack 1
+    - level: 7
+      xp: 17000
+      unlocks:
+      - Sunset palette
+    - level: 8
+      xp: 23000
+      unlocks:
+      - Shades skin
+      - Certified Grass Toucher
+    - level: 9
+      xp: 30000
+      unlocks:
+      - Glitter brush
+    - level: 10
+      xp: 40000
+      unlocks:
+      - Gold name plate
+    streakUnlocks:
+    - days: 3
+      unlock: Trail effect
+    - days: 7
+      unlock: Rainbow brush
+    - days: 14
+      unlock: Aurora palette
+    - days: 30
+      unlock: Outside Legend
+    missions:
+    - name: Early Bird
+      target: 1500
+      endHour: 12
+      ink: 15
+      description: Walk before noon
+      startHour: -1
+    - name: Canvas Contributor
+      target: 20
+      ink: 15
+      description: Place pixels
+      startHour: -1
+      endHour: -1
+    - name: Squad Spark
+      target: 8000
+      ink: 15
+      description: Walk steps per squad member or solo
+      startHour: -1
+      endHour: -1
+    - name: Midday Reset
+      target: 1000
+      startHour: 12
+      endHour: 16
+      ink: 15
+      description: Walk between noon and 4 pm
+    - name: Mixed Palette
+      target: 5
+      ink: 15
+      description: Use different colours
+      startHour: -1
+      endHour: -1
+

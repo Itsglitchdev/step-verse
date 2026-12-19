@@ -1,0 +1,7 @@
+{
+  "name": "StepVerse.Runtime",
+  "references": [
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
+  ]
+}
