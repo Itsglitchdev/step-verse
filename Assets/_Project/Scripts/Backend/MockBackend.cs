@@ -74,11 +74,7 @@ namespace StepVerse
         public Task<DataNode> ReadWardrobe() => Read(PivotPaths.Wardrobe(Uid));
         public Task WriteWardrobe(WardrobeData wardrobe) => Update(new Dictionary<string, object>
         {
-            [PivotPaths.Wardrobe(Uid)] = SocialData.Fields(
-                ("owned", wardrobe.owned.ToDictionary(id => id, _ => (object)true)),
-                ("equipped", SocialData.Fields(("head", wardrobe.equipped.head), ("face", wardrobe.equipped.face),
-                    ("body", wardrobe.equipped.body), ("feet", wardrobe.equipped.feet))),
-                ("dropsSeedIndex", wardrobe.dropsSeedIndex))
+            [PivotPaths.Wardrobe(Uid)] = SocialData.EncodeWardrobe(wardrobe)
         });
 
         public Task<DataNode> ReadPlayerLeague() => Read(PivotPaths.PlayerLeague(Uid));

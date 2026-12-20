@@ -67,7 +67,12 @@ namespace StepVerse
                     await FirebaseStartupTrace.CompleteProbe("read");
                     return;
                 }
-                saved = SocialData.Reconcile(saved, SocialData.Decode(initial, Rules), clock.DayKey);
+                saved = SocialData.Reconcile(saved, SocialData.Decode(initial, Rules), clock.DayKey, older =>
+                {
+                    var previousDay = new GameSession(Rules, SaveStore, clock, older, config.ItemCatalog.items,
+                        Backend.Uid, initializeDay: false);
+                    return previousDay.SettleUnclaimedChests();
+                });
                 if (Backend is FirebaseBackend firebase)
                     firebase.StartConnectionMonitoring();
             }
@@ -86,7 +91,8 @@ namespace StepVerse
                 await Backend.SignIn(Handle);
             }
 
-            Session = new GameSession(Rules, SaveStore, clock, saved);
+            Session = new GameSession(Rules, SaveStore, clock, saved, config.ItemCatalog.items, Backend.Uid);
+            SaveStore.Save(Session.State);
             audioManager?.SetMuted(Session.State.audioMuted);
             Social = new SocialSession(Backend, Session, Rules, Handle, initial);
             Simulator = new SimulatedStepProvider(clock);

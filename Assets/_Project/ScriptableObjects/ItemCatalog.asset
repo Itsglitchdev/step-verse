@@ -11,101 +11,101 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a0e39fa1ca2c4ba083113f2203609091, type: 3}
   m_Name: ItemCatalog
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   items:
   - id: beanie
     name: Beanie
-    setId: streetwear
+    setId: Cozy
     slot: 0
     rarity: 0
-    sprite: {fileID: 0}
-  - id: track-cap
-    name: Track cap
-    setId: sporty
+    sprite: {fileID: 21300000, guid: bbae22aea40f1604d98e1b8424c659fd, type: 3}
+  - id: snapback
+    name: Snapback
+    setId: Streetwear
     slot: 0
     rarity: 0
-    sprite: {fileID: 0}
-  - id: bucket-hat
-    name: Bucket hat
-    setId: streetwear
+    sprite: {fileID: 21300000, guid: 77e8f13e496b8774697e4d041a9bfc3e, type: 3}
+  - id: bucket_hat
+    name: Bucket Hat
+    setId: Main Character
     slot: 0
     rarity: 1
-    sprite: {fileID: 0}
-  - id: cosmic-crown
-    name: Cosmic crown
-    setId: cosmic
+    sprite: {fileID: 21300000, guid: b0e6e099bc8eb334f996501762a80d4d, type: 3}
+  - id: grass_crown
+    name: Grass Crown
+    setId: Cosmic
     slot: 0
     rarity: 2
-    sprite: {fileID: 0}
-  - id: freckles
-    name: Freckles
-    setId: streetwear
+    sprite: {fileID: 21300000, guid: 2e2c4325c742a614bb59555e966be88e, type: 3}
+  - id: shades
+    name: Shades
+    setId: Streetwear
     slot: 1
     rarity: 0
-    sprite: {fileID: 0}
-  - id: round-glasses
-    name: Round glasses
-    setId: sporty
+    sprite: {fileID: 21300000, guid: c64e864fc7ae2c147be1ba7f8cfebc44, type: 3}
+  - id: round_specs
+    name: Round Specs
+    setId: Cozy
     slot: 1
     rarity: 0
-    sprite: {fileID: 0}
-  - id: sports-shades
-    name: Sports shades
-    setId: streetwear
+    sprite: {fileID: 21300000, guid: e8b6e99b7d71d9e4d8b34fa1d6a143ea, type: 3}
+  - id: heart_glasses
+    name: Heart Glasses
+    setId: Main Character
     slot: 1
     rarity: 1
-    sprite: {fileID: 0}
-  - id: star-glasses
-    name: Star glasses
-    setId: cosmic
+    sprite: {fileID: 21300000, guid: c48768c27093c6b49a30b1e510427794, type: 3}
+  - id: aura_visor
+    name: Aura Visor
+    setId: Cosmic
     slot: 1
     rarity: 2
-    sprite: {fileID: 0}
-  - id: street-tee
-    name: Street tee
-    setId: streetwear
+    sprite: {fileID: 21300000, guid: c2433f5055dfa3b43a573bcfcabcbad3, type: 3}
+  - id: hoodie
+    name: Hoodie
+    setId: Streetwear
     slot: 2
     rarity: 0
-    sprite: {fileID: 0}
-  - id: track-tee
-    name: Track tee
-    setId: sporty
+    sprite: {fileID: 21300000, guid: fd4d870d8f0e31a4f95714219fb61453, type: 3}
+  - id: tee
+    name: Tee
+    setId: Cozy
     slot: 2
     rarity: 0
-    sprite: {fileID: 0}
-  - id: varsity-jacket
-    name: Varsity jacket
-    setId: streetwear
+    sprite: {fileID: 21300000, guid: ac47fe9143a940448aa826219dfa836e, type: 3}
+  - id: varsity_jacket
+    name: Varsity Jacket
+    setId: Main Character
     slot: 2
     rarity: 1
-    sprite: {fileID: 0}
-  - id: cosmic-hoodie
-    name: Cosmic hoodie
-    setId: cosmic
+    sprite: {fileID: 21300000, guid: ed75852c79132854dbaf47b3684290df, type: 3}
+  - id: glow_cape
+    name: Glow Cape
+    setId: Cosmic
     slot: 2
     rarity: 2
-    sprite: {fileID: 0}
-  - id: canvas-shoes
-    name: Canvas shoes
-    setId: streetwear
+    sprite: {fileID: 21300000, guid: 34378c7d6241d7e4f9d7a112307cf628, type: 3}
+  - id: crocs
+    name: Crocs
+    setId: Streetwear
     slot: 3
     rarity: 0
-    sprite: {fileID: 0}
-  - id: running-shoes
-    name: Running shoes
-    setId: sporty
+    sprite: {fileID: 21300000, guid: 2c04fcf71e8423c489cd73a93097c0f8, type: 3}
+  - id: slides
+    name: Slides
+    setId: Cozy
     slot: 3
     rarity: 0
-    sprite: {fileID: 0}
-  - id: retro-trainers
-    name: Retro trainers
-    setId: streetwear
+    sprite: {fileID: 21300000, guid: deeada55f8a325948846d53833ebe2e7, type: 3}
+  - id: sneakers
+    name: Sneakers
+    setId: Main Character
     slot: 3
     rarity: 1
-    sprite: {fileID: 0}
-  - id: moon-boots
-    name: Moon boots
-    setId: cosmic
+    sprite: {fileID: 21300000, guid: fa0d443b4cf1c7d4fb681a33f12e77d7, type: 3}
+  - id: gold_kicks
+    name: Gold Kicks
+    setId: Cosmic
     slot: 3
     rarity: 2
-    sprite: {fileID: 0}
+    sprite: {fileID: 21300000, guid: eff7f589c40f84644b94aa9403f6d8b5, type: 3}

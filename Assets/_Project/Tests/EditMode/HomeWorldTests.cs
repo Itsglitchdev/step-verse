@@ -28,9 +28,9 @@ namespace StepVerse.Tests
             Assert.That(ChestStatus.FromSteps(start, start, threshold, false), Is.EqualTo(ChestState.Locked));
             Assert.That(ChestStatus.FromSteps(start + 1, start, threshold, false), Is.EqualTo(ChestState.Filling));
             Assert.That(ChestStatus.FromSteps(threshold - 1, start, threshold, false), Is.EqualTo(ChestState.Filling));
-            Assert.That(ChestStatus.FromSteps(threshold, start, threshold, false), Is.EqualTo(ChestState.Reached));
-            Assert.That(ChestStatus.FromSteps(threshold + 1, start, threshold, false), Is.EqualTo(ChestState.Reached));
-            Assert.That(ChestStatus.FromSteps(threshold, start, threshold, true), Is.EqualTo(ChestState.Collected));
+            Assert.That(ChestStatus.FromSteps(threshold, start, threshold, false), Is.EqualTo(ChestState.Ready));
+            Assert.That(ChestStatus.FromSteps(threshold + 1, start, threshold, false), Is.EqualTo(ChestState.Ready));
+            Assert.That(ChestStatus.FromSteps(threshold, start, threshold, true), Is.EqualTo(ChestState.Claimed));
         }
 
         [TestCase(0, "0")]

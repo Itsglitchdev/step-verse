@@ -41,6 +41,8 @@ namespace StepVerse.Tests
             Assert.That(schedule.ShouldSend("day", 110, 2, true, false), Is.True);
             Assert.That(schedule.ShouldSend("day", 101, 0.1, true, true), Is.True);
             Assert.That(schedule.ShouldSend("day", 101, 2, false, true), Is.False);
+            Assert.That(schedule.ShouldSend("day", 100, 1, true, false, progressChanged: true), Is.False);
+            Assert.That(schedule.ShouldSend("day", 100, 2, true, false, progressChanged: true), Is.True);
         }
 
         [Test]

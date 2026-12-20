@@ -204,7 +204,7 @@ namespace StepVerse
         }
 
         public Task<DataNode> ReadWardrobe() => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
-        public Task WriteWardrobe(WardrobeData wardrobe) => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
+        public Task WriteWardrobe(WardrobeData wardrobe) => Update(SocialData.Fields(($"users/{Uid}/wardrobe", SocialData.EncodeWardrobe(wardrobe))));
         public Task<DataNode> ReadPlayerLeague() => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
         public Task WritePlayerLeague(LeagueData league) => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
         public Task<DataNode> ReadVault() => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");

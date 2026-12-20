@@ -19,6 +19,7 @@ namespace StepVerse
 
         public static Dictionary<string, object> EncodeMissionProgress(MissionProgress progress) =>
             Fields(("early", progress.earlySteps), ("midday", progress.middaySteps), ("pixels", progress.pixels),
+                ("opened", progress.chestsOpened), ("equipped", progress.newItemsEquipped),
                 ("colors", progress.colors.ToDictionary(c => c.ToString(), _ => (object)true)));
 
         private static MissionProgress DecodeMissionProgress(DataNode node) => new()
@@ -26,6 +27,8 @@ namespace StepVerse
             earlySteps = (int)node["early"].Number,
             middaySteps = (int)node["midday"].Number,
             pixels = (int)node["pixels"].Number,
+            chestsOpened = (int)node["opened"].Number,
+            newItemsEquipped = (int)node["equipped"].Number,
             colors = node["colors"].Children.Where(c => c.Value is true && int.TryParse(c.Key, out _))
                 .Select(c => int.Parse(c.Key)).ToList()
         };
@@ -37,7 +40,8 @@ namespace StepVerse
             _ => "simulated"
         };
 
-        public static GameState Reconcile(GameState local, GameState remote, string day)
+        public static GameState Reconcile(GameState local, GameState remote, string day,
+            Func<GameState, IEnumerable<ChestReceipt>> settlePrevious = null)
         {
             if (remote == null)
                 return local;
@@ -46,7 +50,19 @@ namespace StepVerse
             local.missionProgress ??= new MissionProgress();
             local.missionProgress.colors ??= new List<int>();
             local.unlocks ??= new List<string>();
-            if (local.dayKey == day && (remote.dayKey != day || local.todaySteps > remote.todaySteps))
+            MergeChestAndWardrobe(local, remote);
+            if (settlePrevious != null && local.dayKey != remote.dayKey)
+            {
+                var older = string.CompareOrdinal(local.dayKey, remote.dayKey) < 0 ? local : remote;
+                if (!string.IsNullOrEmpty(older.dayKey) && string.CompareOrdinal(older.dayKey, day) < 0)
+                {
+                    var receipts = settlePrevious(older).ToArray();
+                    if (older != local) local.pendingReveals.AddRange(receipts);
+                    MergeChestAndWardrobe(local, remote);
+                }
+            }
+            if (string.CompareOrdinal(local.dayKey, remote.dayKey) > 0 ||
+                (local.dayKey == day && local.todaySteps > remote.todaySteps))
             {
                 if (remote.dayKey == day)
                 {
@@ -74,7 +90,7 @@ namespace StepVerse
             }
 
             remote.audioMuted = local.audioMuted;
-            remote.wardrobe = local.wardrobe;
+            remote.pendingReveals = local.pendingReveals;
             remote.league = local.league;
             remote.vault = local.vault;
             if (remote.dayKey == local.dayKey)
@@ -101,6 +117,11 @@ namespace StepVerse
             var state = new GameState
             {
                 dayKey = day,
+                wardrobe = DecodeWardrobe(user["wardrobe"]),
+                legacyChestCoins = (int)user["lifetime"]["legacyChestCoins"].Number,
+                chestLedger = DecodeReceipts(user["chestLedger"]),
+                itemsEquippedToday = today["equippedToday"].Children.Where(pair => pair.Value is true).Select(pair => pair.Key).ToList(),
+                legacyChestCreditMask = (int)today["legacyChestCreditMask"].Number,
                 todaySteps = (int)today["steps"].Number,
                 milestoneMask = (int)today["milestoneMask"].Number,
                 inkSpent = (int)today["inkSpent"].Number,
@@ -127,6 +148,8 @@ namespace StepVerse
                 }
             };
 
+            state.chestCoins = state.legacyChestCoins + state.chestLedger.Sum(receipt => receipt.coins);
+            state.chestXp = state.chestLedger.Sum(receipt => receipt.xp);
             state.streakAtDayStart = state.streak;
             if (goalHit)
             {
@@ -159,18 +182,91 @@ namespace StepVerse
                                         ("missionsDone", Fields((SquadAwardKey, s.squadGoalAwarded), ("claims", s.missionClaims),
                         ("allClaimed", s.missionBonusClaimed), ("pivotClaims", s.pivotMissionClaims),
                         ("pivotAllClaimed", s.pivotMissionBonusClaimed))), ("chestClaimedMask", s.chestClaimedMask), ("saveVersion", s.saveVersion), ("missionProgress", EncodeMissionProgress(s.missionProgress)),
-                    ("megaStampUsed", s.megaStampUsed), ("updatedAt", stamp)),
-                [$"{user}/lifetime"] = Fields(("steps", s.lifetimeSteps), ("xp", s.lifetimeXp)),
+                    ("megaStampUsed", s.megaStampUsed), ("legacyChestCreditMask", s.legacyChestCreditMask),
+                    ("equippedToday", Keys(s.itemsEquippedToday)), ("updatedAt", stamp)),
+                [$"{user}/lifetime"] = Fields(("steps", s.lifetimeSteps), ("xp", s.lifetimeXp), ("legacyChestCoins", s.legacyChestCoins)),
+                [$"{user}/wardrobe"] = EncodeWardrobe(s.wardrobe),
                 [$"{user}/streak"] = Fields(("count", s.streak.count), ("lastGoalDay", s.lastGoalDay ?? ""),
                     ("restTokens", s.streak.restTokens)),
                 [$"{user}/unlocks"] = s.unlocks.GroupBy(UnlockGroup)
                     .ToDictionary(g => g.Key, g => (object)g.ToDictionary(k => k, _ => (object)true)),
                 [$"leaderboard/{s.dayKey}/{uid}"] = Fields(("handle", handle), ("level", session.Level),
-                    ("steps", s.todaySteps), ("source", source), ("updatedAt", stamp))
+                    ("steps", s.todaySteps), ("source", source), ("updatedAt", stamp),
+                    ("look", LookCode.Build(s.wardrobe.equipped)), ("title", s.wardrobe.equippedTitle ?? ""))
             };
+            foreach (var receipt in s.chestLedger)
+                fields[$"{user}/chestLedger/{receipt.dayKey}_{receipt.index}"] = Fields(
+                    ("day", receipt.dayKey), ("index", receipt.index), ("coins", receipt.coins), ("xp", receipt.xp),
+                    ("item", receipt.itemId));
             if (!string.IsNullOrEmpty(squad))
                 fields[$"squadDaily/{s.dayKey}/{squad}/{uid}"] = s.todaySteps;
             return fields;
+        }
+
+        private static Dictionary<string, object> Keys(IEnumerable<string> values) =>
+            values.Distinct().ToDictionary(value => value, _ => (object)true);
+
+        internal static Dictionary<string, object> EncodeWardrobe(WardrobeData data)
+        {
+            var look = data.equipped;
+            var equipped = Fields(("head", look.head), ("face", look.face), ("body", look.body), ("feet", look.feet));
+            return Fields(("owned", Keys(data.owned)), ("equipped", equipped),
+                ("dropsSeedIndex", data.dropsSeedIndex), ("equippedAt", data.equippedAt),
+                ("setTitles", Keys(data.setTitles)), ("title", data.equippedTitle), ("glow", data.glow));
+        }
+
+        private static WardrobeData DecodeWardrobe(DataNode node) => new()
+        {
+            owned = node["owned"].Children.Where(pair => pair.Value is true).Select(pair => pair.Key).ToList(),
+            equipped = new WardrobeLook { head = Optional(node["equipped"]["head"].Text),
+                face = Optional(node["equipped"]["face"].Text), body = Optional(node["equipped"]["body"].Text),
+                feet = Optional(node["equipped"]["feet"].Text) },
+            dropsSeedIndex = (int)node["dropsSeedIndex"].Number,
+            equippedAt = node["equippedAt"].Number,
+            setTitles = node["setTitles"].Children.Where(pair => pair.Value is true).Select(pair => pair.Key).ToList(),
+            equippedTitle = Optional(node["title"].Text),
+            glow = node["glow"].True
+        };
+
+        private static string Optional(string value) => string.IsNullOrEmpty(value) ? null : value;
+
+        private static List<ChestReceipt> DecodeReceipts(DataNode node) => node.Children
+            .Select(pair => new DataNode(pair.Value))
+            .Where(value => value["day"].Exists && value["index"].Exists)
+            .Select(value => new ChestReceipt { dayKey = value["day"].Text, index = (int)value["index"].Number,
+                coins = (int)value["coins"].Number, xp = (int)value["xp"].Number, itemId = Optional(value["item"].Text) })
+            .ToList();
+
+        private static void MergeChestAndWardrobe(GameState local, GameState remote)
+        {
+            var wardrobe = WardrobeRules.Merge(local.wardrobe, remote.wardrobe);
+            var ledger = remote.chestLedger.Concat(local.chestLedger).GroupBy(receipt => receipt.Key)
+                .Select(group => group.First()).ToList();
+            int legacy = Math.Max(local.legacyChestCoins, remote.legacyChestCoins);
+            int coins = legacy + ledger.Sum(receipt => receipt.coins);
+            int xp = ledger.Sum(receipt => receipt.xp);
+            foreach (var state in new[] { local, remote })
+            {
+                state.lifetimeXp = state.lifetimeXp - state.chestXp + xp;
+                state.legacyChestCoins = legacy;
+                state.chestCoins = coins;
+                state.chestXp = xp;
+                state.chestLedger = ledger;
+                state.wardrobe = wardrobe;
+                foreach (var receipt in ledger)
+                    if (receipt.dayKey == state.dayKey && receipt.index >= 0 && receipt.index < 4)
+                        state.chestClaimedMask |= 1 << receipt.index;
+            }
+            if (local.dayKey != remote.dayKey) return;
+            var equipped = local.itemsEquippedToday.Union(remote.itemsEquippedToday).ToList();
+            int opened = Math.Max(Math.Max(local.missionProgress.chestsOpened, remote.missionProgress.chestsOpened),
+                ledger.Count(receipt => receipt.dayKey == local.dayKey));
+            foreach (var state in new[] { local, remote })
+            {
+                state.itemsEquippedToday = equipped;
+                state.missionProgress.chestsOpened = opened;
+                state.missionProgress.newItemsEquipped = equipped.Count;
+            }
         }
 
         private static string UnlockGroup(string name)

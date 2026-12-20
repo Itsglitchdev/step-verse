@@ -60,15 +60,15 @@ namespace StepVerse.Tests
             session.Record(0, StepSource.Simulated);
             Assert.That(reached, Is.EqualTo(new[] { 2500, 5000, 7500, 10000 }));
             Assert.That(session.State.milestoneMask, Is.EqualTo(15));
-            Assert.That(session.Ink, Is.EqualTo(215));
-            Assert.That(session.State.lifetimeXp, Is.EqualTo(1100));
+            Assert.That(session.Ink, Is.EqualTo(105));
+            Assert.That(session.State.lifetimeXp, Is.EqualTo(1000));
             Assert.That(session.State.streak.count, Is.EqualTo(1));
             Assert.That(session.State.megaStamps, Is.EqualTo(1));
 
             var reloaded = new GameSession(rules, save, clock);
             reloaded.Record(100, StepSource.Simulated);
-            Assert.That(reloaded.Ink, Is.EqualTo(216));
-            Assert.That(reloaded.State.lifetimeXp, Is.EqualTo(1110));
+            Assert.That(reloaded.Ink, Is.EqualTo(106));
+            Assert.That(reloaded.State.lifetimeXp, Is.EqualTo(1010));
             Assert.That(reloaded.State.megaStamps, Is.EqualTo(1));
             Assert.That(rewards.NewMilestones(0, 10000, (MilestoneSet)reloaded.State.milestoneMask), Is.EqualTo(MilestoneSet.None));
         }

@@ -21,6 +21,7 @@ namespace StepVerse
         private string day;
         private int changeVersion = 1;
         private int sentVersion;
+        private int rewardVersion;
         private bool sending;
         private bool started;
         private bool writingCanvas;
@@ -66,6 +67,8 @@ namespace StepVerse
             started = true;
             game.Events.StepsChanged += OnSteps;
             game.Events.MilestoneReached += OnMilestone;
+            game.WardrobeChanged += OnRewardChanged;
+            if (game.Chests != null) game.Chests.ChestClaimed += OnChestClaimed;
             backend.ConnectionChanged += OnConnection;
             WatchDay();
             if (Connected)
@@ -97,6 +100,9 @@ namespace StepVerse
                 WatchDay();
             }
         }
+
+        private void OnRewardChanged() => rewardVersion = changeVersion;
+        private void OnChestClaimed(ChestReceipt receipt) => OnRewardChanged();
 
         private void OnMilestone(MilestoneRule rule)
         {
@@ -247,7 +253,7 @@ namespace StepVerse
 
             var state = game.State;
             bool due = schedule.ShouldSend(state.dayKey, state.todaySteps, time, changeVersion != sentVersion,
-                flush || immediate);
+                flush || immediate, rewardVersion > sentVersion);
             if (!due && feedQueue.Count == 0)
                 return;
 
@@ -291,6 +297,8 @@ namespace StepVerse
             disposed = true;
             game.Events.StepsChanged -= OnSteps;
             game.Events.MilestoneReached -= OnMilestone;
+            game.WardrobeChanged -= OnRewardChanged;
+            if (game.Chests != null) game.Chests.ChestClaimed -= OnChestClaimed;
             backend.ConnectionChanged -= OnConnection;
             Clear(dayListeners);
             Clear(squadListeners);

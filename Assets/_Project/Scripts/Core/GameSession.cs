@@ -13,10 +13,15 @@ namespace StepVerse
         public GameState State { get; }
         public RewardEngine Rewards { get; }
         public MissionService Missions { get; }
-        public int Ink => RewardEngine.InkBalance(Rewards.InkFromSteps(State.todaySteps), State.bonusInk, State.inkSpent);
+        public ChestService Chests { get; }
+        public IReadOnlyList<ItemDefinition> Items { get; }
+        public event Action WardrobeChanged;
+        public bool UsesChests => Chests != null;
+        public int Ink => RewardEngine.InkBalance(Rewards.InkFromSteps(State.todaySteps), State.bonusInk + State.chestCoins, State.inkSpent);
         public int Level => Rewards.LevelForXp(State.lifetimeXp);
 
-        public GameSession(RuleSet rules, ISaveStore save, IClock clock, GameState initial = null)
+        public GameSession(RuleSet rules, ISaveStore save, IClock clock, GameState initial = null,
+            IReadOnlyList<ItemDefinition> items = null, string uid = null, bool initializeDay = true)
         {
             this.rules = rules;
             this.save = save;
@@ -28,7 +33,15 @@ namespace StepVerse
             State.missionProgress.colors ??= new List<int>();
             State.unlocks ??= new List<string>();
             State.unlocksAtDayStart ??= new List<string>();
-            RefreshDay();
+            Items = items ?? Array.Empty<ItemDefinition>();
+            if (!rules.parkedFeaturesEnabled && rules.pivot?.chests != null)
+            {
+                Chests = new ChestService(State, rules.pivot, Items, Rewards, uid);
+                Chests.LevelUp += Events.PublishLevel;
+                WardrobeRules.RefreshSets(State.wardrobe, Items);
+                TransferLegacyChestCredit();
+            }
+            if (initializeDay) RefreshDay();
         }
 
         public void RefreshDay()
@@ -37,12 +50,14 @@ namespace StepVerse
             if (State.dayKey == current)
                 return;
 
+            var autoClaims = new List<ChestReceipt>();
             if (DateTime.TryParseExact(State.dayKey, "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out DateTime previous))
             {
                 int elapsedDays = (clock.Now.Date - previous).Days;
                 if (elapsedDays <= 0)
                     return;
+                autoClaims.AddRange(SettleUnclaimedChests());
                 int missed = elapsedDays - (GoalReached(State.todaySteps) ? 1 : 0);
                 while (missed-- > 0 && State.streak.count > 0)
                     State.streak = Rewards.ApplyDay(State.streak, false, State.streak.restTokens > 0).State;
@@ -54,6 +69,18 @@ namespace StepVerse
             State.unlocksAtDayStart = new List<string>(State.unlocks);
             ClearToday();
             PersistAndPublish();
+            foreach (var receipt in autoClaims) Chests.Publish(receipt);
+            if (autoClaims.Exists(receipt => receipt.itemId != null)) WardrobeChanged?.Invoke();
+        }
+
+        internal IEnumerable<ChestReceipt> SettleUnclaimedChests()
+        {
+            if (!UsesChests) yield break;
+            for (int i = 0; i < rules.pivot.chests.Length; i++)
+            {
+                var result = Chests.Apply(i, true);
+                if (result != null) yield return result;
+            }
         }
 
         public void Record(int delta, StepSource source)
@@ -72,21 +99,19 @@ namespace StepVerse
             State.lifetimeXp += Rewards.XpFromSteps(after) - Rewards.XpFromSteps(before);
             var earned = Rewards.NewMilestones(before, after, (MilestoneSet)State.milestoneMask);
             State.milestoneMask |= (int)earned;
-            if (!rules.parkedFeaturesEnabled)
-                State.chestClaimedMask |= (int)earned;
             for (int i = 0; i < rules.milestones.Length; i++)
             {
                 if ((earned & RewardEngine.Bit(i)) == 0)
                     continue;
                 var rule = rules.milestones[i];
-                State.bonusInk += rule.ink;
+                if (!UsesChests) State.bonusInk += rule.ink;
                 if (rule.megaStamp)
                     State.megaStamps += rules.megaStampsPerGoal;
             }
 
             if (!GoalReached(before) && GoalReached(after))
             {
-                State.lifetimeXp += rules.dailyGoalXp;
+                if (!UsesChests) State.lifetimeXp += rules.dailyGoalXp;
                 State.lastGoalDay = State.dayKey;
                 var streak = Rewards.ApplyDay(State.streak, true, State.streak.restTokens > 0);
                 State.streak = streak.State;
@@ -95,6 +120,7 @@ namespace StepVerse
 
             UpdateUnlocks();
             PersistAndPublish();
+            Chests?.PublishReady(before);
             for (int i = 0; i < rules.milestones.Length; i++)
                 if ((earned & RewardEngine.Bit(i)) != 0)
                     Events.PublishMilestone(rules.milestones[i]);
@@ -109,16 +135,19 @@ namespace StepVerse
         {
             State.lifetimeSteps -= State.todaySteps;
             State.lifetimeXp -= Rewards.XpFromSteps(State.todaySteps);
-            if (GoalReached(State.todaySteps))
+            if (!UsesChests && GoalReached(State.todaySteps))
                 State.lifetimeXp -= rules.dailyGoalXp;
             int spent = State.inkSpent;
             bool stampUsed = State.megaStampUsed;
             int claims = State.missionClaims;
             int pivotClaims = State.pivotMissionClaims;
             int chestClaims = State.chestClaimedMask;
+            var equippedToday = State.itemsEquippedToday;
             bool pivotBonus = State.pivotMissionBonusClaimed;
             bool missionBonus = State.missionBonusClaimed;
-            var painted = new MissionProgress { pixels = State.missionProgress.pixels, colors = State.missionProgress.colors };
+            var painted = new MissionProgress { pixels = State.missionProgress.pixels, colors = State.missionProgress.colors,
+                chestsOpened = State.missionProgress.chestsOpened, newItemsEquipped = State.missionProgress.newItemsEquipped,
+                rivalsBeaten = State.missionProgress.rivalsBeaten };
             string sticker = $"Daily sticker {State.dayKey}";
             State.streak = State.streakAtDayStart;
             State.unlocks = new List<string>(State.unlocksAtDayStart);
@@ -131,6 +160,7 @@ namespace StepVerse
             State.missionClaims = claims;
             State.pivotMissionClaims = pivotClaims;
             State.chestClaimedMask = chestClaims;
+            State.itemsEquippedToday = equippedToday;
             State.pivotMissionBonusClaimed = pivotBonus;
             State.missionBonusClaimed = missionBonus;
             State.missionProgress = painted;
@@ -188,6 +218,67 @@ namespace StepVerse
             return true;
         }
 
+        public ChestReceipt ClaimChest(int index)
+        {
+            var result = Chests?.Apply(index, false);
+            if (result == null) return null;
+            UpdateUnlocks();
+            PersistAndPublish();
+            Chests.Publish(result);
+            if (result.itemId != null) WardrobeChanged?.Invoke();
+            return result;
+        }
+
+        public void AcknowledgeChest(ChestReceipt receipt)
+        {
+            if (State.pendingReveals.Remove(receipt)) save.Save(State);
+        }
+
+        public bool Equip(ItemSlot slot, string item)
+        {
+            if (!WardrobeRules.Equip(State.wardrobe, Items, slot, item)) return false;
+            State.wardrobe.equippedAt = Math.Max(State.wardrobe.equippedAt + 1,
+                new DateTimeOffset(clock.Now).ToUnixTimeMilliseconds());
+            if (item != null && !State.itemsEquippedToday.Contains(item))
+            {
+                State.itemsEquippedToday.Add(item);
+                State.missionProgress.newItemsEquipped++;
+            }
+            PersistAndPublish();
+            WardrobeChanged?.Invoke();
+            return true;
+        }
+
+        public void DebugWardrobe(bool grant)
+        {
+            var previous = State.wardrobe;
+            if (grant)
+            {
+                foreach (var item in Items)
+                    if (!previous.owned.Contains(item.id)) previous.owned.Add(item.id);
+            }
+            else
+                State.wardrobe = new WardrobeData { equippedAt = Math.Max(previous.equippedAt + 1,
+                    new DateTimeOffset(clock.Now).ToUnixTimeMilliseconds()) };
+            WardrobeRules.RefreshSets(State.wardrobe, Items);
+            PersistAndPublish();
+            WardrobeChanged?.Invoke();
+        }
+
+        private void TransferLegacyChestCredit()
+        {
+            int mask = State.legacyChestCreditMask;
+            if (mask == 0) return;
+            int credit = 0;
+            for (int i = 0; i < rules.pivot.chests.Length; i++)
+                if ((mask & (1 << i)) != 0) credit += rules.pivot.chests[i].coins;
+            credit = Math.Min(credit, Math.Max(0, State.bonusInk));
+            State.chestCoins += credit;
+            State.legacyChestCoins += credit;
+            State.bonusInk -= credit;
+            State.legacyChestCreditMask = 0;
+        }
+
         private bool GoalReached(int steps) => steps >= rules.dailyGoal;
 
         private void ClearToday()
@@ -199,6 +290,7 @@ namespace StepVerse
             State.pivotMissionClaims = 0;
             State.pivotMissionBonusClaimed = false;
             State.chestClaimedMask = 0;
+            State.itemsEquippedToday = new List<string>();
             State.missionBonusClaimed = false;
             State.megaStampUsed = false;
             State.squadGoalAwarded = false;

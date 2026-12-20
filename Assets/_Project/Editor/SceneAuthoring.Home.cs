@@ -164,7 +164,8 @@ namespace StepVerse.Editor
             progress.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
             progress.fillAmount = 0;
             var view = root.gameObject.AddComponent<ChestSlotView>();
-            Bind(view, "tap", tap, "icon", icon, "glow", glow, "status", status, "reward", reward, "progress", progress);
+            Bind(view, "tap", tap, "icon", icon, "glow", glow, "status", status, "reward", reward, "progress", progress,
+                "closed", Art("Chest"), "opened", Art("Opened chest"));
             var so = new SerializedObject(view);
             so.FindProperty("lockedColor").colorValue = Hex(0x828395);
             so.FindProperty("activeColor").colorValue = Color.white;
@@ -230,18 +231,7 @@ namespace StepVerse.Editor
                 if (i == 4)
                     Image(backdrop.rectTransform, "Sun glow", 0, 0, 1, 1, new Color(1f, .66f, .30f, .10f));
             }
-            var actor = Box(world, "GremlinView", .25f, .12f, .75f, .70f);
-            var character = Image(actor, "Base body", 0, 0, 1, 1, Color.white);
-            character.sprite = Art("Gremlin 0");
-            character.preserveAspect = true;
-            var head = Image(actor, "Head", 0, 0, 1, 1, Color.clear);
-            var face = Image(actor, "Face", 0, 0, 1, 1, Color.clear);
-            var clothing = Image(actor, "Body", 0, 0, 1, 1, Color.clear);
-            var feet = Image(actor, "Feet", 0, 0, 1, 1, Color.clear);
-            var gremlin = actor.gameObject.AddComponent<GremlinView>();
-            var poses = new Sprite[layers.Length];
-            for (int i = 0; i < poses.Length; i++) poses[i] = Art("Gremlin " + i);
-            Bind(gremlin, "body", character, "head", head, "face", face, "clothing", clothing, "feet", feet, "poses", poses);
+            var gremlin = BuildGremlin(Box(world, "GremlinView", .25f, .12f, .75f, .70f));
 
             var banner = Text(body, "Stage banner", "Chronically Online", 35, .04f, .357f, .96f, .405f, Accent);
             var chestPrefab = AuthorChest();
@@ -267,7 +257,7 @@ namespace StepVerse.Editor
         }
 
         private static void BuildHomeNavigation(RectTransform body, MissionsView missionPanel,
-            LeaderboardView leaderboardPanel, out Button missions, out Button global)
+            LeaderboardView leaderboardPanel, WardrobeView wardrobePanel, out Button missions, out Button global)
         {
             var rival = Button(body, "Rival chip", "League coming soon", .23f, .155f, .77f, .19f);
             rival.interactable = false;
@@ -282,7 +272,8 @@ namespace StepVerse.Editor
             foreach (var button in new[] { home, league, wardrobe, missions, vault })
                 button.GetComponentInChildren<TMP_Text>().fontSize = 26;
             var panels = new GameObject[3];
-            string[] names = { "League", "Wardrobe", "Vault" };
+            panels[1] = wardrobePanel.gameObject;
+            string[] names = { "League", "Vault" };
             global = null;
             for (int i = 0; i < names.Length; i++)
             {
@@ -293,7 +284,7 @@ namespace StepVerse.Editor
                 if (i == 0) UnityEditor.Events.UnityEventTools.AddBoolPersistentListener(global.onClick, popup.gameObject.SetActive, false);
                 popup.gameObject.SetActive(false);
                 popup.SetSiblingIndex(nav.GetSiblingIndex());
-                panels[i] = popup.gameObject;
+                panels[i == 0 ? 0 : 2] = popup.gameObject;
             }
             Bind(nav.gameObject.AddComponent<HomeNavigation>(), "home", home, "league", league,
                 "wardrobe", wardrobe, "missions", missions, "vault", vault, "panels", panels,

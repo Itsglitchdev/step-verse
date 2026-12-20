@@ -164,3 +164,7 @@ MonoBehaviour:
   stageUp: {fileID: 0}
   coin: {fileID: 0}
   banner: {fileID: 0}
+  chestOpen: {fileID: 0}
+  itemCommon: {fileID: 0}
+  itemRare: {fileID: 0}
+  itemEpic: {fileID: 0}

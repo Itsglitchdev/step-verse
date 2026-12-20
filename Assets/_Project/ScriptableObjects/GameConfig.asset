@@ -34,6 +34,9 @@ MonoBehaviour:
       chestShakeFrequency: 76
       chestShakeAngle: 16
       stepCountSeconds: 0.28
+      chestBeatSeconds: 0.18
+      chestRevealStepSeconds: 0.36
+      chestShakeBeats: 3
       stageBurstCount: 26
       goldenBurstCount: 85
       chests:

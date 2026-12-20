@@ -9,6 +9,10 @@ namespace StepVerse
         public List<string> owned = new();
         public WardrobeLook equipped = new();
         public int dropsSeedIndex;
+        public long equippedAt;
+        public List<string> setTitles = new();
+        public string equippedTitle;
+        public bool glow;
     }
 
     [Serializable]
@@ -35,7 +39,7 @@ namespace StepVerse
 
     public static class SaveMigration
     {
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
         // Early Bird and Midday Reset retain their original indices.
         private const int SharedMissionBits = (1 << 0) | (1 << 3);
 
@@ -45,16 +49,25 @@ namespace StepVerse
             state.wardrobe ??= new WardrobeData();
             state.wardrobe.owned ??= new List<string>();
             state.wardrobe.equipped ??= new WardrobeLook();
+            state.wardrobe.setTitles ??= new List<string>();
+            state.pendingReveals ??= new List<ChestReceipt>();
+            state.chestLedger ??= new List<ChestReceipt>();
+            state.itemsEquippedToday ??= new List<string>();
             state.league ??= new LeagueData();
             if (state.league.tier == 0)
                 state.league.tier = startingTier;
             state.vault ??= new VaultData();
             state.vault.claimed ??= new List<string>();
-            if (state.saveVersion < CurrentVersion)
+            if (state.saveVersion < 2)
             {
                 state.chestClaimedMask |= state.milestoneMask;
                 state.pivotMissionClaims |= state.missionClaims & SharedMissionBits;
                 state.pivotMissionBonusClaimed |= state.missionBonusClaimed;
+            }
+            if (state.saveVersion < CurrentVersion)
+            {
+                state.chestClaimedMask |= state.milestoneMask;
+                state.legacyChestCreditMask |= state.milestoneMask;
                 state.saveVersion = CurrentVersion;
             }
             return state;

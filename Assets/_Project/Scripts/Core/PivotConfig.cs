@@ -21,6 +21,8 @@ namespace StepVerse
         public float worldTransitionSeconds, worldPulseRate, gremlinJump, gremlinBob, gremlinSquash;
         public float worldShakeFrequency, worldShakeDistance, chestShakeSeconds, chestShakeFrequency, chestShakeAngle;
         public float stepCountSeconds;
+        public float chestBeatSeconds, chestRevealStepSeconds;
+        public int chestShakeBeats;
         public int stageBurstCount, goldenBurstCount;
         public ChestRule[] chests;
         public int fallbackCoins;

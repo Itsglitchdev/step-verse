@@ -13,6 +13,8 @@ namespace StepVerse
         [SerializeField] private RectTransform xpFill;
         [SerializeField] private StepRingView stepRing;
         [SerializeField] private WorldStageController world;
+        [SerializeField] private ChestRevealView chestReveal;
+        [SerializeField] private WardrobeView wardrobe;
         [SerializeField] private DebugPanelView debug;
         [SerializeField] private ToastView toasts;
         [SerializeField] private ConnectionChipView connection;
@@ -48,6 +50,8 @@ namespace StepVerse
             loading.gameObject.SetActive(false);
             content.SetActive(true);
             world.Bind(services);
+            chestReveal.Bind(services);
+            wardrobe.Bind(services);
             debug.Bind(services, toasts);
             stepRing.Bind(debug);
             if (services.Rules.parkedFeaturesEnabled)
@@ -107,7 +111,8 @@ namespace StepVerse
         {
             var session = services.Session;
             var state = session.State;
-            stats.text = $"{services.Handle}   /   LV {session.Level}   /   {Number(state.lifetimeXp)} XP\n" +
+            string title = string.IsNullOrEmpty(state.wardrobe.equippedTitle) ? "" : $" · {state.wardrobe.equippedTitle}";
+            stats.text = $"{services.Handle}{title}   /   LV {session.Level}   /   {Number(state.lifetimeXp)} XP\n" +
                          $"{session.Ink} Coins      ·      {state.streak.count} day streak";
             var level = session.Rewards.Levels.ForXp(state.lifetimeXp);
             var next = session.Rewards.Levels.Next(state.lifetimeXp);
@@ -115,6 +120,7 @@ namespace StepVerse
             xpFill.anchorMax = new Vector2(xp, 1);
             stepRing.SetProgress(steps, services.Rules);
             world.Refresh(steps);
+            chestReveal.ShowPending();
         }
 
         private void LevelUp(int level) => toasts.Show($"Level {level} unlocked");
@@ -122,8 +128,13 @@ namespace StepVerse
 
         private void Milestone(MilestoneRule rule)
         {
-            services.Audio?.PlayCoin();
-            toasts.Show($"{Number(rule.steps)} reached, +{rule.ink} Coins");
+            if (services.Session.UsesChests)
+                toasts.Show($"{Number(rule.steps)} reached · chest ready");
+            else
+            {
+                services.Audio?.PlayCoin();
+                toasts.Show($"{Number(rule.steps)} reached, +{rule.ink} Coins");
+            }
         }
 
         private void RefreshSocial()

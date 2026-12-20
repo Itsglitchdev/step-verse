@@ -9,7 +9,7 @@ namespace StepVerse
     {
         [SerializeField] private Button[] increments, stageButtons;
         [SerializeField] private TMP_Text[] incrementLabels;
-        [SerializeField] private Button auto, reset, advance, close;
+        [SerializeField] private Button auto, reset, advance, close, resetWardrobe, grantWardrobe, claimChests;
         [SerializeField] private TMP_Text autoLabel;
         [SerializeField] private TMP_InputField speed;
         private GameServices services;
@@ -46,6 +46,13 @@ namespace StepVerse
                 int steps = owner.Rules.pivot.worldStageThresholds[i];
                 stageButtons[i].onClick.AddListener(() => SetStage(steps));
             }
+            resetWardrobe.onClick.AddListener(() => owner.Session.DebugWardrobe(false));
+            grantWardrobe.onClick.AddListener(() => owner.Session.DebugWardrobe(true));
+            claimChests.onClick.AddListener(() =>
+            {
+                for (int i = 0; i < owner.Rules.pivot.chests.Length; i++)
+                    owner.Session.ClaimChest(i);
+            });
             close.onClick.AddListener(Toggle);
         }
 

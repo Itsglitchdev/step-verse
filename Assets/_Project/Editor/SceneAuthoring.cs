@@ -45,6 +45,7 @@ namespace StepVerse.Editor
             RenameHomeScene();
             CreateRingAsset();
             AuthorHomeArt();
+            AuthorWardrobeArt();
             AuthorCanvasAssets();
             var boot = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             var serviceAsset = CreateServicePrefab();
@@ -200,7 +201,8 @@ namespace StepVerse.Editor
             var debug = BuildDebug(body);
             var missions = BuildMissions(body);
             var leaderboard = BuildLeaderboard(body, boardRow);
-            BuildHomeNavigation(body, missions, leaderboard, out var missionsButton, out var leaderboardButton);
+            var wardrobe = BuildWardrobe(body);
+            BuildHomeNavigation(body, missions, leaderboard, wardrobe, out var missionsButton, out var leaderboardButton);
             var squadView = BuildSquad(body, memberRow);
             toggles.gameObject.SetActive(parkedEnabled);
             maps.gameObject.SetActive(parkedEnabled);
@@ -211,9 +213,10 @@ namespace StepVerse.Editor
             var toasts = toastArea.gameObject.AddComponent<ToastView>();
             Bind(toasts, "prefab", toast, "normalHost", normal, "debugHost", aboveDebug);
 
+            var reveal = BuildChestReveal(body);
             var view = root.gameObject.AddComponent<LobbyView>();
             Bind(view, "content", body.gameObject, "loading", loader, "stats", stats,
-                "xpFill", fill.rectTransform, "stepRing", ring, "world", world, "debug", debug, "toasts", toasts, "connection", connection,
+                "xpFill", fill.rectTransform, "stepRing", ring, "world", world, "wardrobe", wardrobe, "chestReveal", reveal, "debug", debug, "toasts", toasts, "connection", connection,
                 "soloButton", solo, "squadButton", squad, "leaderboardButton", leaderboardButton,
                 "missionsButton", missionsButton, "mode", mode, "squadView", squadView, "leaderboard", leaderboard,
                 "missions", missions, "maps", maps, "collectionButton", collectionButton, "collection", collection);
@@ -315,9 +318,11 @@ namespace StepVerse.Editor
             var auto = Button(panel, "Auto walk", "Auto-walk off", .07f, .52f, .60f, .66f);
             var speed = Field(panel, "Steps per second", .64f, .52f, .93f, .66f, 2);
             speed.contentType = TMP_InputField.ContentType.IntegerNumber;
-            Text(panel, "Speed label", "steps/sec", 25, .64f, .43f, .93f, .52f, White);
-            var reset = Button(panel, "Reset day", "Reset day", .07f, .28f, .48f, .42f);
-            var advance = Button(panel, "Advance day", "Advance day", .52f, .28f, .93f, .42f);
+            var reset = Button(panel, "Reset day", "Reset day", .07f, .423f, .48f, .51f);
+            var advance = Button(panel, "Advance day", "Advance day", .52f, .423f, .93f, .51f);
+            var resetWardrobe = Button(panel, "Reset wardrobe", "Reset\nwardrobe", .05f, .27f, .33f, .41f);
+            var grantWardrobe = Button(panel, "Grant all items", "Grant all\nitems", .36f, .27f, .64f, .41f);
+            var claimChests = Button(panel, "Claim all ready chests", "Claim all\nready chests", .67f, .27f, .95f, .41f);
             var stageButtons = new Button[5];
             for (int i = 0; i < stageButtons.Length; i++)
             {
@@ -329,7 +334,8 @@ namespace StepVerse.Editor
             var view = panel.gameObject.AddComponent<DebugPanelView>();
             Bind(view, "increments", buttons, "incrementLabels", labels, "auto", auto,
                 "autoLabel", auto.GetComponentInChildren<TMP_Text>(), "speed", speed,
-                "reset", reset, "advance", advance, "close", close, "stageButtons", stageButtons);
+                "reset", reset, "advance", advance, "close", close, "stageButtons", stageButtons,
+                "resetWardrobe", resetWardrobe, "grantWardrobe", grantWardrobe, "claimChests", claimChests);
             panel.gameObject.SetActive(false);
             return view;
         }
@@ -560,7 +566,7 @@ namespace StepVerse.Editor
             foreach (var (setting, index) in EditorBuildSettings.scenes.Select((scene, i) => (scene, i)))
                 result.AppendLine($"{index}: {setting.path} ({(setting.enabled ? "enabled" : "disabled")})");
             Directory.CreateDirectory("Logs");
-            File.WriteAllText("Logs/Stage3B-Hierarchy.txt", result.ToString());
+            File.WriteAllText("Logs/Stage3C-Hierarchy.txt", result.ToString());
             Debug.Log(result.ToString());
         }
 

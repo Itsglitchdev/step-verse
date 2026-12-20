@@ -10,6 +10,10 @@ namespace StepVerse
         public bool audioMuted;
         public int saveVersion;
         public int chestClaimedMask;
+        public int chestCoins, chestXp, legacyChestCreditMask, legacyChestCoins;
+        public List<ChestReceipt> chestLedger = new();
+        public List<ChestReceipt> pendingReveals = new();
+        public List<string> itemsEquippedToday = new();
         public WardrobeData wardrobe = new();
         public LeagueData league = new();
         public VaultData vault = new();

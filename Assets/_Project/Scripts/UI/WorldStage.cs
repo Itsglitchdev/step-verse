@@ -13,14 +13,14 @@ namespace StepVerse
         }
     }
 
-    public enum ChestState { Locked, Filling, Reached, Collected }
+    public enum ChestState { Locked, Filling, Ready, Claimed }
 
     public static class ChestStatus
     {
         public static ChestState FromSteps(int steps, int start, int threshold, bool paid)
         {
-            if (paid) return ChestState.Collected;
-            if (steps >= threshold) return ChestState.Reached;
+            if (paid) return ChestState.Claimed;
+            if (steps >= threshold) return ChestState.Ready;
             return steps > start ? ChestState.Filling : ChestState.Locked;
         }
     }

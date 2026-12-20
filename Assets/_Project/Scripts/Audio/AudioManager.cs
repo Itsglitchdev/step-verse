@@ -7,7 +7,7 @@ namespace StepVerse
         [SerializeField] private AudioSource source;
         [SerializeField] private AudioClip pixelTick;
 
-        [SerializeField] private AudioClip tap, chestShake, stageUp, coin, banner;
+        [SerializeField] private AudioClip tap, chestShake, stageUp, coin, banner, chestOpen, itemCommon, itemRare, itemEpic;
 
         public void SetMuted(bool muted)
         {
@@ -20,6 +20,11 @@ namespace StepVerse
         public void PlayStageUp() => Play(stageUp);
         public void PlayCoin() => Play(coin);
         public void PlayBanner() => Play(banner);
+        public void PlayChestOpen() => Play(chestOpen);
+        public void PlayItem(ItemRarity rarity) => Play(rarity switch
+        {
+            ItemRarity.Rare => itemRare, ItemRarity.Epic => itemEpic, _ => itemCommon
+        });
 
         private void Play(AudioClip clip, float volume = 1)
         {

@@ -23,7 +23,11 @@ namespace StepVerse
             owner = services;
             config = services.Rules.pivot;
             startAlpha = new float[layers.Length];
-            foreach (var chest in chests) chest.Bind(owner.Audio, config);
+            for (int i = 0; i < chests.Length; i++)
+            {
+                int index = i;
+                chests[i].Bind(config, () => owner.Session.ClaimChest(index));
+            }
         }
 
         public void Refresh(int steps, bool instant = false)
@@ -32,6 +36,7 @@ namespace StepVerse
                 chests[i].Refresh(steps, config.worldStageThresholds[i], config.chests[i],
                     (owner.Session.State.chestClaimedMask & (1 << i)) != 0);
 
+            gremlin.SetLook(owner.Session.State.wardrobe, owner.Session.Items, config.worldPulseRate);
             instant |= resuming;
             int next = WorldStage.FromSteps(steps, config.worldStageThresholds);
             if (next == Stage && !instant) return;
