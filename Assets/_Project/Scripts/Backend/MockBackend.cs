@@ -80,9 +80,7 @@ namespace StepVerse
         public Task<DataNode> ReadPlayerLeague() => Read(PivotPaths.PlayerLeague(Uid));
         public Task WritePlayerLeague(LeagueData league) => Update(new Dictionary<string, object>
         {
-            [PivotPaths.PlayerLeague(Uid)] = SocialData.Fields(("tier", league.tier), ("weekKey", league.weekKey),
-                ("groupId", league.groupId), ("lastRank", league.lastRank), ("lastResult", league.lastResult),
-                ("lastSeenRank", league.lastSeenRank), ("lastSeenSteps", league.lastSeenSteps), ("lastSeenAt", league.lastSeenAt))
+            [PivotPaths.PlayerLeague(Uid)] = LeagueWire.Encode(league)
         });
 
         public Task<DataNode> ReadVault() => Read(PivotPaths.Vault(Uid));
@@ -91,19 +89,25 @@ namespace StepVerse
             [PivotPaths.Vault(Uid)] = SocialData.Fields(("claimed", vault.claimed.ToDictionary(id => id, _ => (object)true)))
         });
 
-        public Task<DataNode> ReadLeagueGroup(string weekKey, string groupId) => Read(PivotPaths.Group(weekKey, groupId));
+        public Task<DataNode> ListLeagueGroups(string weekKey, int tier, int limit) =>
+            Task.FromResult(new DataNode(At(PivotPaths.Groups(weekKey, tier)).Children
+                .OrderBy(entry => entry.Key, StringComparer.Ordinal).TakeLast(limit)
+                .ToDictionary(entry => entry.Key, entry => entry.Value)));
 
-        public Task CreateLeagueGroup(string weekKey, string groupId, object info, object bots)
+        public Task<DataNode> ReadLeagueGroup(string weekKey, string groupId, int tier = 0) =>
+            Read(PivotPaths.Group(weekKey, groupId, tier));
+
+        public Task CreateLeagueGroup(string weekKey, string groupId, object info, object bots, int tier = 0)
         {
-            string path = PivotPaths.Group(weekKey, groupId);
+            string path = PivotPaths.Group(weekKey, groupId, tier);
             if (At(path + "/info").Exists || At(path + "/bots").Exists)
                 throw new InvalidOperationException("League group already exists.");
             return Update(new Dictionary<string, object> { [path + "/info"] = info, [path + "/bots"] = bots });
         }
 
-        public async Task<bool> TryReserveLeagueSeat(string weekKey, string groupId, int maxReal)
+        public async Task<bool> TryReserveLeagueSeat(string weekKey, string groupId, int maxReal, int tier = 0)
         {
-            string path = PivotPaths.Group(weekKey, groupId) + "/memberCount";
+            string path = PivotPaths.Group(weekKey, groupId, tier) + (tier > 0 ? "/info/realCount" : "/memberCount");
             long previous = At(path).Number;
             if (previous >= maxReal)
                 return false;
@@ -111,11 +115,11 @@ namespace StepVerse
             return true;
         }
 
-        public Task WriteLeagueScore(string weekKey, string groupId, object score) =>
-            Update(new Dictionary<string, object> { [PivotPaths.Scores(weekKey, groupId) + "/" + Uid] = score });
+        public Task WriteLeagueScore(string weekKey, string groupId, object score, int tier = 0) =>
+            Update(new Dictionary<string, object> { [PivotPaths.Scores(weekKey, groupId, tier) + "/" + Uid] = score });
 
-        public IDisposable WatchLeagueScores(string weekKey, string groupId, Action<DataNode> observer) =>
-            Watch(PivotPaths.Scores(weekKey, groupId), observer);
+        public IDisposable WatchLeagueScores(string weekKey, string groupId, Action<DataNode> observer, int tier = 0, Action<string> onError = null) =>
+            Watch(PivotPaths.Scores(weekKey, groupId, tier), observer);
 
         public Task RegisterPresence() => Update(new Dictionary<string, object>
         {

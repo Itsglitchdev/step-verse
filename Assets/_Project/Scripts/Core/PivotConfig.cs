@@ -29,7 +29,12 @@ namespace StepVerse
         public int shopItemCount, commonShopCoins, rareShopCoins;
         public int groupSize, maxRealPerGroup, promoteTop, demoteBottom, dailyLeagueCap;
         public int startingTier, botDailyTargetMin, botDailyTargetMax;
-        public string[] tierNames;
+        public string[] tierNames, botNames;
+        public int[] botColors;
+        public int botEarlyStart, botEarlyEnd, botLateStart, botLateEnd;
+        public float botRestFraction, leagueRefreshSeconds, leagueToastSeconds, leagueRevealSeconds, debugAutowalkSeconds;
+        public int leagueGroupReadLimit, leagueJoinAttempts, leagueBotRosterSize, minStepsForReveal, revealNameLimit;
+        public int debugResumeSteps, debugLeagueIncrement;
         public LevelRule[] levelUnlocks;
         public MissionRule[] missions;
     }

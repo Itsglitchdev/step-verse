@@ -24,11 +24,12 @@ namespace StepVerse
         Task WritePlayerLeague(LeagueData league);
         Task<DataNode> ReadVault();
         Task WriteVault(VaultData vault);
-        Task<DataNode> ReadLeagueGroup(string weekKey, string groupId);
-        Task CreateLeagueGroup(string weekKey, string groupId, object info, object bots);
-        Task<bool> TryReserveLeagueSeat(string weekKey, string groupId, int maxReal);
-        Task WriteLeagueScore(string weekKey, string groupId, object score);
-        IDisposable WatchLeagueScores(string weekKey, string groupId, Action<DataNode> observer);
+        Task<DataNode> ListLeagueGroups(string weekKey, int tier, int limit);
+        Task<DataNode> ReadLeagueGroup(string weekKey, string groupId, int tier = 0);
+        Task CreateLeagueGroup(string weekKey, string groupId, object info, object bots, int tier = 0);
+        Task<bool> TryReserveLeagueSeat(string weekKey, string groupId, int maxReal, int tier = 0);
+        Task WriteLeagueScore(string weekKey, string groupId, object score, int tier = 0);
+        IDisposable WatchLeagueScores(string weekKey, string groupId, Action<DataNode> observer, int tier = 0, Action<string> onError = null);
         Task PlacePixels(PixelPlacement placement);
         IDisposable WatchPixels(string day, Action<int, WallPixel?> observer);
         IDisposable Watch(string path, Action<DataNode> observer, string order = null, int last = 0);

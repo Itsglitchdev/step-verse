@@ -55,8 +55,6 @@ namespace StepVerse
                 rows[i].text = $"{rule.name}\n{LobbyView.Number(Math.Min(value, target))} / {LobbyView.Number(target)}";
                 claims[i].interactable = !claimed && value >= target;
                 labels[i].text = claimed ? "Claimed" : $"Claim +{rule.ink} Coins";
-                if (!services.Rules.parkedFeaturesEnabled && index == 4 && value < target)
-                    labels[i].text = "Coming later";
             }
             note.text = session.Missions.IsBonusClaimed(state) ? "Daily sticker unlocked" : $"Claim all three for +{services.Rules.allMissionsInk} Coins and a sticker";
         }

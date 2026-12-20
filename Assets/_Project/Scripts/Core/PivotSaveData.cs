@@ -25,9 +25,13 @@ namespace StepVerse
     public sealed class LeagueData
     {
         public int tier;
-        public string weekKey, groupId, lastResult;
+        public string weekKey, groupId, lastResult, lastProcessedWeekKey, lastSeenDayKey;
+        public bool weekResultPending;
+        public int lastSeenReadyMask;
+        public List<LeagueDay> days = new();
+        public List<LeagueEntry> lastSeenRows = new();
         public int lastRank, lastSeenRank;
-        public int lastSeenSteps;
+        public long lastSeenSteps;
         public long lastSeenAt;
     }
 
@@ -54,6 +58,8 @@ namespace StepVerse
             state.chestLedger ??= new List<ChestReceipt>();
             state.itemsEquippedToday ??= new List<string>();
             state.league ??= new LeagueData();
+            state.league.days ??= new List<LeagueDay>();
+            state.league.lastSeenRows ??= new List<LeagueEntry>();
             if (state.league.tier == 0)
                 state.league.tier = startingTier;
             state.vault ??= new VaultData();

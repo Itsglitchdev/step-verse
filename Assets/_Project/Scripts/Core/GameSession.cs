@@ -210,6 +210,15 @@ namespace StepVerse
             return true;
         }
 
+        public void SaveLocal() => save.Save(State);
+
+        public void RecordRivalPass()
+        {
+            if (State.missionProgress.rivalsBeaten > 0) return;
+            State.missionProgress.rivalsBeaten++;
+            PersistAndPublish();
+        }
+
         public bool ClaimMission(int index, bool squad, long total, int members)
         {
             if (!Missions.Claim(State, index, squad, total, members))

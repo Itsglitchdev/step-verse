@@ -15,6 +15,7 @@ namespace StepVerse
         [SerializeField] private WorldStageController world;
         [SerializeField] private ChestRevealView chestReveal;
         [SerializeField] private WardrobeView wardrobe;
+        [SerializeField] private LeagueHomeView leagueHome;
         [SerializeField] private DebugPanelView debug;
         [SerializeField] private ToastView toasts;
         [SerializeField] private ConnectionChipView connection;
@@ -52,6 +53,7 @@ namespace StepVerse
             world.Bind(services);
             chestReveal.Bind(services);
             wardrobe.Bind(services);
+            leagueHome.Bind(services, chestReveal, toasts);
             debug.Bind(services, toasts);
             stepRing.Bind(debug);
             if (services.Rules.parkedFeaturesEnabled)
@@ -120,7 +122,7 @@ namespace StepVerse
             xpFill.anchorMax = new Vector2(xp, 1);
             stepRing.SetProgress(steps, services.Rules);
             world.Refresh(steps);
-            chestReveal.ShowPending();
+            leagueHome.TryChests();
         }
 
         private void LevelUp(int level) => toasts.Show($"Level {level} unlocked");

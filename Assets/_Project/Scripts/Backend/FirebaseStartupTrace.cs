@@ -9,6 +9,8 @@ namespace StepVerse
     internal static class FirebaseStartupTrace
     {
         private static string[] DeveloperArgs => Debug.isDebugBuild ? Environment.GetCommandLineArgs() : Array.Empty<string>();
+        public static int AutowalkSteps => int.TryParse(DeveloperArgs.FirstOrDefault(arg =>
+            arg.StartsWith("-autowalk=", StringComparison.Ordinal))?.Substring("-autowalk=".Length), out int steps) ? steps : 0;
         public static bool AutoLogin => DeveloperArgs.Contains("-autologin");
         public static string Probe => DeveloperArgs.FirstOrDefault(arg => arg.StartsWith("-firebase-probe=", StringComparison.Ordinal))?
             .Substring("-firebase-probe=".Length);

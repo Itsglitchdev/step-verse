@@ -256,12 +256,9 @@ namespace StepVerse.Editor
             return controller;
         }
 
-        private static void BuildHomeNavigation(RectTransform body, MissionsView missionPanel,
-            LeaderboardView leaderboardPanel, WardrobeView wardrobePanel, out Button missions, out Button global)
+        private static HomeNavigation BuildHomeNavigation(RectTransform body, MissionsView missionPanel,
+            LeaderboardView leaderboardPanel, WardrobeView wardrobePanel, LeaguePanelView leaguePanel, out Button missions)
         {
-            var rival = Button(body, "Rival chip", "League coming soon", .23f, .155f, .77f, .19f);
-            rival.interactable = false;
-            rival.gameObject.SetActive(false);
 
             var nav = Box(body, "Bottom navigation", .04f, .012f, .96f, .065f);
             var home = Button(nav, "Home", "Home", 0, 0, .19f, 1);
@@ -271,24 +268,16 @@ namespace StepVerse.Editor
             var vault = Button(nav, "Vault", "Vault", .80f, 0, 1, 1);
             foreach (var button in new[] { home, league, wardrobe, missions, vault })
                 button.GetComponentInChildren<TMP_Text>().fontSize = 26;
-            var panels = new GameObject[3];
-            panels[1] = wardrobePanel.gameObject;
-            string[] names = { "League", "Vault" };
-            global = null;
-            for (int i = 0; i < names.Length; i++)
-            {
-                var popup = Popup(body, names[i] + " placeholder", names[i], out var close);
-                Text(popup, "Coming soon", "Coming in the next update", 37, .07f, .53f, .93f, .68f, White);
-                if (i == 0) global = Button(popup, "Global today", "Global today", .20f, .35f, .80f, .46f);
-                UnityEditor.Events.UnityEventTools.AddBoolPersistentListener(close.onClick, popup.gameObject.SetActive, false);
-                if (i == 0) UnityEditor.Events.UnityEventTools.AddBoolPersistentListener(global.onClick, popup.gameObject.SetActive, false);
-                popup.gameObject.SetActive(false);
-                popup.SetSiblingIndex(nav.GetSiblingIndex());
-                panels[i == 0 ? 0 : 2] = popup.gameObject;
-            }
-            Bind(nav.gameObject.AddComponent<HomeNavigation>(), "home", home, "league", league,
-                "wardrobe", wardrobe, "missions", missions, "vault", vault, "panels", panels,
+            var popup = Popup(body, "Vault placeholder", "Vault", out var close);
+            Text(popup, "Coming soon", "Coming in the next update", 37, .07f, .53f, .93f, .68f, White);
+            UnityEditor.Events.UnityEventTools.AddBoolPersistentListener(close.onClick, popup.gameObject.SetActive, false);
+            popup.gameObject.SetActive(false);
+            popup.SetSiblingIndex(nav.GetSiblingIndex());
+            var navigation = nav.gameObject.AddComponent<HomeNavigation>();
+            Bind(navigation, "home", home, "league", league, "wardrobe", wardrobe, "missions", missions,
+                "vault", vault, "panels", new[] { leaguePanel.gameObject, wardrobePanel.gameObject, popup.gameObject },
                 "missionsPanel", missionPanel.gameObject, "leaderboardPanel", leaderboardPanel.gameObject);
+            return navigation;
         }
     }
 }

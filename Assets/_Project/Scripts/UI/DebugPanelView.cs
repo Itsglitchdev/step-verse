@@ -10,6 +10,7 @@ namespace StepVerse
         [SerializeField] private Button[] increments, stageButtons;
         [SerializeField] private TMP_Text[] incrementLabels;
         [SerializeField] private Button auto, reset, advance, close, resetWardrobe, grantWardrobe, claimChests;
+        [SerializeField] private Button advanceWeek, simulateResume, leagueIncrement;
         [SerializeField] private TMP_Text autoLabel;
         [SerializeField] private TMP_InputField speed;
         private GameServices services;
@@ -53,6 +54,9 @@ namespace StepVerse
                 for (int i = 0; i < owner.Rules.pivot.chests.Length; i++)
                     owner.Session.ClaimChest(i);
             });
+            advanceWeek.onClick.AddListener(owner.AdvanceLeagueWeek);
+            simulateResume.onClick.AddListener(owner.SimulateLeagueResume);
+            leagueIncrement.onClick.AddListener(() => owner.Simulator.Add(owner.Rules.pivot.debugLeagueIncrement));
             close.onClick.AddListener(Toggle);
         }
 

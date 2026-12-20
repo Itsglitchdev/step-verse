@@ -19,7 +19,7 @@ namespace StepVerse
 
         public static Dictionary<string, object> EncodeMissionProgress(MissionProgress progress) =>
             Fields(("early", progress.earlySteps), ("midday", progress.middaySteps), ("pixels", progress.pixels),
-                ("opened", progress.chestsOpened), ("equipped", progress.newItemsEquipped),
+                ("opened", progress.chestsOpened), ("equipped", progress.newItemsEquipped), ("rivals", progress.rivalsBeaten),
                 ("colors", progress.colors.ToDictionary(c => c.ToString(), _ => (object)true)));
 
         private static MissionProgress DecodeMissionProgress(DataNode node) => new()
@@ -29,6 +29,7 @@ namespace StepVerse
             pixels = (int)node["pixels"].Number,
             chestsOpened = (int)node["opened"].Number,
             newItemsEquipped = (int)node["equipped"].Number,
+            rivalsBeaten = (int)node["rivals"].Number,
             colors = node["colors"].Children.Where(c => c.Value is true && int.TryParse(c.Key, out _))
                 .Select(c => int.Parse(c.Key)).ToList()
         };
@@ -50,6 +51,7 @@ namespace StepVerse
             local.missionProgress ??= new MissionProgress();
             local.missionProgress.colors ??= new List<int>();
             local.unlocks ??= new List<string>();
+            local.league = remote.league = LeagueWire.Reconcile(local.league, remote.league);
             MergeChestAndWardrobe(local, remote);
             if (settlePrevious != null && local.dayKey != remote.dayKey)
             {
@@ -91,7 +93,6 @@ namespace StepVerse
 
             remote.audioMuted = local.audioMuted;
             remote.pendingReveals = local.pendingReveals;
-            remote.league = local.league;
             remote.vault = local.vault;
             if (remote.dayKey == local.dayKey)
             {
@@ -118,6 +119,7 @@ namespace StepVerse
             {
                 dayKey = day,
                 wardrobe = DecodeWardrobe(user["wardrobe"]),
+                league = LeagueWire.Decode(user["league"]) ?? new LeagueData(),
                 legacyChestCoins = (int)user["lifetime"]["legacyChestCoins"].Number,
                 chestLedger = DecodeReceipts(user["chestLedger"]),
                 itemsEquippedToday = today["equippedToday"].Children.Where(pair => pair.Value is true).Select(pair => pair.Key).ToList(),
@@ -261,8 +263,10 @@ namespace StepVerse
             var equipped = local.itemsEquippedToday.Union(remote.itemsEquippedToday).ToList();
             int opened = Math.Max(Math.Max(local.missionProgress.chestsOpened, remote.missionProgress.chestsOpened),
                 ledger.Count(receipt => receipt.dayKey == local.dayKey));
+            int rivals = Math.Max(local.missionProgress.rivalsBeaten, remote.missionProgress.rivalsBeaten);
             foreach (var state in new[] { local, remote })
             {
+                state.missionProgress.rivalsBeaten = rivals;
                 state.itemsEquippedToday = equipped;
                 state.missionProgress.chestsOpened = opened;
                 state.missionProgress.newItemsEquipped = equipped.Count;

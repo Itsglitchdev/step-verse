@@ -33,6 +33,15 @@ namespace StepVerse
             aura.color = color;
         }
 
+        public void SetMiniLook(LeagueEntry entry, IReadOnlyList<ItemDefinition> items)
+        {
+            SetPose(1);
+            LookCode.TryParse(entry.look, out var look);
+            SetLook(new WardrobeData { equipped = look }, items);
+            int color = entry.color;
+            body.color = entry.sim ? new Color32((byte)(color >> 16), (byte)(color >> 8), (byte)color, 255) : Color.white;
+        }
+
         public void SetPose(int stage) => body.sprite = poses[stage];
 
         public void Move(float height, float squash)

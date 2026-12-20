@@ -16,7 +16,8 @@ namespace StepVerse
         public DateTime Now => DateTime.Now.AddDays(dayOffset);
         public string DayKey => Key(Now);
         public int DayOffset => dayOffset;
-        public void AdvanceDay() => dayOffset++;
+        public void AdvanceDay() => AdvanceDays(1);
+        public void AdvanceDays(int days) => dayOffset += days;
         public static string Key(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 }

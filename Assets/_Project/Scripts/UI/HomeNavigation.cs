@@ -20,7 +20,9 @@ namespace StepVerse
             vault.onClick.AddListener(() => Open(2));
         }
 
-        private void Close()
+        public void OpenLeague() => Open(0);
+
+        public void Close()
         {
             foreach (var panel in panels) panel.SetActive(false);
             missionsPanel.SetActive(false);

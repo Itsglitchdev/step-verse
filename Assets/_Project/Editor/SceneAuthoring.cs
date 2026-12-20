@@ -202,7 +202,9 @@ namespace StepVerse.Editor
             var missions = BuildMissions(body);
             var leaderboard = BuildLeaderboard(body, boardRow);
             var wardrobe = BuildWardrobe(body);
-            BuildHomeNavigation(body, missions, leaderboard, wardrobe, out var missionsButton, out var leaderboardButton);
+            var mini = AuthorMiniGremlin();
+            var leaguePanel = BuildLeaguePanel(body, AuthorLeagueRow(mini), out var leaderboardButton);
+            var navigation = BuildHomeNavigation(body, missions, leaderboard, wardrobe, leaguePanel, out var missionsButton);
             var squadView = BuildSquad(body, memberRow);
             toggles.gameObject.SetActive(parkedEnabled);
             maps.gameObject.SetActive(parkedEnabled);
@@ -214,9 +216,11 @@ namespace StepVerse.Editor
             Bind(toasts, "prefab", toast, "normalHost", normal, "debugHost", aboveDebug);
 
             var reveal = BuildChestReveal(body);
+            int chestCount = AssetDatabase.LoadAssetAtPath<GameConfig>(Project + "/ScriptableObjects/GameConfig.asset").Rules.pivot.chests.Length;
+            var leagueHome = BuildLeagueHome(body, leaguePanel, navigation, mini, chestCount);
             var view = root.gameObject.AddComponent<LobbyView>();
             Bind(view, "content", body.gameObject, "loading", loader, "stats", stats,
-                "xpFill", fill.rectTransform, "stepRing", ring, "world", world, "wardrobe", wardrobe, "chestReveal", reveal, "debug", debug, "toasts", toasts, "connection", connection,
+                "xpFill", fill.rectTransform, "stepRing", ring, "world", world, "wardrobe", wardrobe, "chestReveal", reveal, "leagueHome", leagueHome, "debug", debug, "toasts", toasts, "connection", connection,
                 "soloButton", solo, "squadButton", squad, "leaderboardButton", leaderboardButton,
                 "missionsButton", missionsButton, "mode", mode, "squadView", squadView, "leaderboard", leaderboard,
                 "missions", missions, "maps", maps, "collectionButton", collectionButton, "collection", collection);
@@ -315,27 +319,32 @@ namespace StepVerse.Editor
                 buttons[i] = Button(panel, increments[i], increments[i], left, .70f, left + .27f, .85f);
                 labels[i] = buttons[i].GetComponentInChildren<TMP_Text>();
             }
-            var auto = Button(panel, "Auto walk", "Auto-walk off", .07f, .52f, .60f, .66f);
-            var speed = Field(panel, "Steps per second", .64f, .52f, .93f, .66f, 2);
+            var auto = Button(panel, "Auto walk", "Auto-walk off", .07f, .58f, .60f, .695f);
+            var speed = Field(panel, "Steps per second", .64f, .58f, .93f, .695f, 2);
             speed.contentType = TMP_InputField.ContentType.IntegerNumber;
-            var reset = Button(panel, "Reset day", "Reset day", .07f, .423f, .48f, .51f);
-            var advance = Button(panel, "Advance day", "Advance day", .52f, .423f, .93f, .51f);
-            var resetWardrobe = Button(panel, "Reset wardrobe", "Reset\nwardrobe", .05f, .27f, .33f, .41f);
-            var grantWardrobe = Button(panel, "Grant all items", "Grant all\nitems", .36f, .27f, .64f, .41f);
-            var claimChests = Button(panel, "Claim all ready chests", "Claim all\nready chests", .67f, .27f, .95f, .41f);
+            var reset = Button(panel, "Reset day", "Reset day", .07f, .468f, .48f, .57f);
+            var advance = Button(panel, "Advance day", "Advance day", .52f, .468f, .93f, .57f);
+            var resetWardrobe = Button(panel, "Reset wardrobe", "Reset\nwardrobe", .05f, .335f, .33f, .46f);
+            var grantWardrobe = Button(panel, "Grant all items", "Grant all\nitems", .36f, .335f, .64f, .46f);
+            var claimChests = Button(panel, "Claim all ready chests", "Claim all\nready chests", .67f, .335f, .95f, .46f);
             var stageButtons = new Button[5];
             for (int i = 0; i < stageButtons.Length; i++)
             {
                 float left = .04f + i * .185f;
-                stageButtons[i] = Button(panel, "Set stage " + i, "Set stage\n" + i, left, .12f, left + .17f, .25f);
+                stageButtons[i] = Button(panel, "Set stage " + i, "Set stage\n" + i, left, .21f, left + .17f, .325f);
                 stageButtons[i].GetComponentInChildren<TMP_Text>().fontSize = 24;
             }
-            var close = Button(panel, "Close debug", "Close", .33f, .01f, .67f, .105f);
+            var week = Button(panel, "Advance week", "Advance\nweek", .05f, .09f, .33f, .205f);
+            var resume = Button(panel, "Simulate app resume", "Simulate resume\n(+500 steps)", .36f, .09f, .64f, .205f);
+            var increment = Button(panel, "Add 1,000 steps", "Add 1,000\nsteps", .67f, .09f, .95f, .205f);
+            foreach (var button in new[] { week, resume, increment }) button.GetComponentInChildren<TMP_Text>().fontSize = 24;
+            var close = Button(panel, "Close debug", "Close", .33f, .005f, .67f, .085f);
             var view = panel.gameObject.AddComponent<DebugPanelView>();
             Bind(view, "increments", buttons, "incrementLabels", labels, "auto", auto,
                 "autoLabel", auto.GetComponentInChildren<TMP_Text>(), "speed", speed,
                 "reset", reset, "advance", advance, "close", close, "stageButtons", stageButtons,
-                "resetWardrobe", resetWardrobe, "grantWardrobe", grantWardrobe, "claimChests", claimChests);
+                "resetWardrobe", resetWardrobe, "grantWardrobe", grantWardrobe, "claimChests", claimChests,
+                "advanceWeek", week, "simulateResume", resume, "leagueIncrement", increment);
             panel.gameObject.SetActive(false);
             return view;
         }
@@ -566,7 +575,7 @@ namespace StepVerse.Editor
             foreach (var (setting, index) in EditorBuildSettings.scenes.Select((scene, i) => (scene, i)))
                 result.AppendLine($"{index}: {setting.path} ({(setting.enabled ? "enabled" : "disabled")})");
             Directory.CreateDirectory("Logs");
-            File.WriteAllText("Logs/Stage3C-Hierarchy.txt", result.ToString());
+            File.WriteAllText("Logs/Stage3D-Hierarchy.txt", result.ToString());
             Debug.Log(result.ToString());
         }
 

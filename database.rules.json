@@ -23,6 +23,16 @@
           "dropsSeedIndex": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0"
           }
+        },
+        "league": {
+          "tier": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 4"
+          },
+          "days": {
+            "$day": {
+              ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 20000"
+            }
+          }
         }
       }
     },
@@ -99,7 +109,7 @@
     "league": {
       "$week": {
         ".read": "auth != null",
-        "$group": {
+        "$groupOrTier": {
           "info": {
             ".write": "auth != null && !data.exists() && newData.exists()",
             ".validate": "newData.hasChildren(['tier','createdAt']) && newData.child('tier').isNumber() && newData.child('tier').val() % 1 == 0 && newData.child('tier').val() >= 1 && newData.child('tier').val() <= 4 && newData.child('createdAt').isNumber()"
@@ -120,6 +130,27 @@
             "$uid": {
               ".write": "auth != null && auth.uid == $uid && newData.exists()",
               ".validate": "newData.hasChildren(['handle','look','steps','source','updatedAt','dayKey','dailySteps']) && newData.child('handle').isString() && newData.child('look').isString() && (newData.child('source').val() == 'sensor' || newData.child('source').val() == 'healthconnect' || newData.child('source').val() == 'simulated') && newData.child('updatedAt').isNumber() && newData.child('dayKey').isString() && newData.child('dayKey').val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.child('steps').isNumber() && newData.child('steps').val() % 1 == 0 && newData.child('steps').val() >= newData.child('dailySteps').val() && newData.child('steps').val() <= 140000 && newData.child('dailySteps').isNumber() && newData.child('dailySteps').val() % 1 == 0 && newData.child('dailySteps').val() >= 0 && newData.child('dailySteps').val() <= 20000 && (!data.exists() || (newData.child('dayKey').val() == data.child('dayKey').val() && newData.child('dailySteps').val() >= data.child('dailySteps').val() && newData.child('steps').val() - data.child('steps').val() == newData.child('dailySteps').val() - data.child('dailySteps').val()) || (newData.child('dayKey').val() > data.child('dayKey').val() && newData.child('steps').val() >= data.child('steps').val() + newData.child('dailySteps').val()))"
+            }
+          },
+          "$group": {
+            "info": {
+              ".write": "auth != null && $group.matches(/^g[0-9]{6}$/) && $groupOrTier.matches(/^[1-4]$/) && !data.exists() && newData.exists() && newData.child('realCount').val() === 1",
+              ".validate": "newData.hasChildren(['createdAt','realCount']) && newData.child('createdAt').isNumber() && (!data.exists() || newData.child('createdAt').val() === data.child('createdAt').val()) && newData.child('realCount').isNumber() && newData.child('realCount').val() >= 1 && newData.child('realCount').val() <= 10",
+              "realCount": {
+                ".write": "auth != null && $group.matches(/^g[0-9]{6}$/) && $groupOrTier.matches(/^[1-4]$/) && data.isNumber() && newData.isNumber() && newData.val() === data.val() + 1 && newData.val() <= 10"
+              }
+            },
+            "bots": {
+              ".write": "auth != null && $group.matches(/^g[0-9]{6}$/) && $groupOrTier.matches(/^[1-4]$/) && !data.exists() && newData.exists()",
+              "$bot": {
+                ".validate": "$bot.matches(/^sim-(0[1-9]|1[0-9])$/) && newData.hasChildren(['seed']) && newData.child('seed').isNumber()"
+              }
+            },
+            "scores": {
+              "$uid": {
+                ".write": "auth != null && auth.uid === $uid && $group.matches(/^g[0-9]{6}$/) && $groupOrTier.matches(/^[1-4]$/) && root.child('league').child($week).child($groupOrTier).child($group).child('info').exists() && newData.exists()",
+                ".validate": "newData.hasChildren(['handle','look','title','steps','source','updatedAt']) && newData.child('handle').isString() && newData.child('look').isString() && newData.child('title').isString() && newData.child('updatedAt').isNumber() && (newData.child('source').val() === 'sensor' || newData.child('source').val() === 'healthconnect' || newData.child('source').val() === 'simulated') && newData.child('steps').isNumber() && newData.child('steps').val() % 1 === 0 && newData.child('steps').val() >= 0 && newData.child('steps').val() <= 140000 && (!data.exists() || newData.child('steps').val() >= data.child('steps').val())"
+              }
             }
           }
         }

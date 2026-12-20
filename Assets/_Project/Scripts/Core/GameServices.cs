@@ -15,6 +15,10 @@ namespace StepVerse
         public RuleSet Rules => config.Rules;
         public GameSession Session { get; private set; }
         public SocialSession Social { get; private set; }
+        public LeagueSession League { get; private set; }
+        private Clock clock;
+        private int autowalkSteps;
+        private float nextAutowalk;
         public SimulatedStepProvider Simulator { get; private set; }
         public StepService Steps { get; private set; }
         public ISaveStore SaveStore { get; private set; }
@@ -36,6 +40,7 @@ namespace StepVerse
             }
 
             Current = this;
+            if (FirebaseStartupTrace.AutoLogin) Application.runInBackground = true;
             DontDestroyOnLoad(gameObject);
         }
 
@@ -54,7 +59,7 @@ namespace StepVerse
 
             SaveStore = new PlayerPrefsSaveStore(Handle);
             var saved = SaveStore.Load();
-            var clock = new Clock(saved.debugDayOffset);
+            clock = new Clock(saved.debugDayOffset);
             var initial = new DataNode(null);
             try
             {
@@ -98,6 +103,10 @@ namespace StepVerse
             Simulator = new SimulatedStepProvider(clock);
             Steps = new StepService(Session, new StepValidator(Rules), Simulator);
             AutoSpeed = Rules.stepsPerSecond;
+            if (!Rules.parkedFeaturesEnabled)
+                League = new LeagueSession(Backend, Session, clock, Rules.pivot, Handle, message => Debug.Log(message));
+            autowalkSteps = Mathf.Clamp(FirebaseStartupTrace.AutowalkSteps, 0, Rules.pivot.dailyLeagueCap);
+            nextAutowalk = Time.unscaledTime + Rules.pivot.debugAutowalkSeconds;
         }
 
         private void Update()
@@ -106,16 +115,51 @@ namespace StepVerse
                 return;
             Session.RefreshDay();
             Simulator.Tick(Time.unscaledDeltaTime, AutoSpeed);
+            if (autowalkSteps > 0 && Time.unscaledTime >= nextAutowalk && Steps.Source == StepSource.Simulated)
+            {
+                nextAutowalk = Time.unscaledTime + Rules.pivot.debugAutowalkSeconds;
+                Simulator.Add(autowalkSteps);
+            }
             Social.Tick(Time.unscaledTime);
+            League?.Tick(Time.unscaledTime);
         }
 
-        private void OnApplicationPause(bool paused)
+        public void AdvanceLeagueWeek()
         {
-            if (paused)
-                Social?.Tick(Time.unscaledTime, true);
+            if (League == null || Steps.Source != StepSource.Simulated) return;
+            League.Capture();
+            var nextMonday = WeekKey.Start(clock.Now).AddDays(WeekKey.Days);
+            League.RequestResume();
+            clock.AdvanceDays((nextMonday - clock.Now.Date).Days);
+            Session.RefreshDay();
+            League.Tick(Time.unscaledTime);
         }
 
-        private void OnApplicationQuit() => Social?.Tick(Time.unscaledTime, true);
+        public void SimulateLeagueResume()
+        {
+            if (League == null || Steps.Source != StepSource.Simulated) return;
+            League.Capture();
+            League.RequestResume();
+            Simulator.Add(Rules.pivot.debugResumeSteps);
+            League.Tick(Time.unscaledTime);
+        }
+
+        private void OnApplicationPause(bool paused) => SetBackground(paused);
+        private void OnApplicationFocus(bool focused) => SetBackground(!focused);
+
+        private void SetBackground(bool background)
+        {
+            if (!background)
+            {
+                League?.RequestResume();
+                return;
+            }
+            League?.Capture();
+            League?.Tick(Time.unscaledTime, true);
+            Social?.Tick(Time.unscaledTime, true);
+        }
+
+        private void OnApplicationQuit() => SetBackground(true);
 
         private void OnDestroy()
         {
@@ -123,6 +167,7 @@ namespace StepVerse
                 return;
             Steps?.Dispose();
             Social?.Dispose();
+            League?.Dispose();
             Current = null;
         }
     }

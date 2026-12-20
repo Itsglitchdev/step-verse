@@ -203,17 +203,103 @@ namespace StepVerse
             });
         }
 
-        public Task<DataNode> ReadWardrobe() => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
+        public Task<DataNode> ReadWardrobe() => Read(PivotPaths.Wardrobe(Uid));
         public Task WriteWardrobe(WardrobeData wardrobe) => Update(SocialData.Fields(($"users/{Uid}/wardrobe", SocialData.EncodeWardrobe(wardrobe))));
-        public Task<DataNode> ReadPlayerLeague() => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
-        public Task WritePlayerLeague(LeagueData league) => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
+        public Task<DataNode> ReadPlayerLeague() => Read(PivotPaths.PlayerLeague(Uid));
+        public Task WritePlayerLeague(LeagueData league) => Update(SocialData.Fields((PivotPaths.PlayerLeague(Uid), LeagueWire.Encode(league))));
         public Task<DataNode> ReadVault() => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
         public Task WriteVault(VaultData vault) => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
-        public Task<DataNode> ReadLeagueGroup(string weekKey, string groupId) => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
-        public Task CreateLeagueGroup(string weekKey, string groupId, object info, object bots) => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
-        public Task<bool> TryReserveLeagueSeat(string weekKey, string groupId, int maxReal) => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
-        public Task WriteLeagueScore(string weekKey, string groupId, object score) => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
-        public IDisposable WatchLeagueScores(string weekKey, string groupId, Action<DataNode> observer) => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
+        public Task<DataNode> ListLeagueGroups(string weekKey, int tier, int limit) => RunAsync("list league groups", async () =>
+        {
+            var snapshot = await DatabaseRoot().Child(PivotPaths.Groups(weekKey, tier)).OrderByKey().LimitToLast(limit).GetValueAsync();
+            RequireMainThread();
+            return new DataNode(snapshot.Value);
+        });
+
+        public Task<DataNode> ReadLeagueGroup(string weekKey, string groupId, int tier = 0) =>
+            Read(PivotPaths.Group(weekKey, groupId, tier));
+
+        public Task CreateLeagueGroup(string weekKey, string groupId, object info, object bots, int tier = 0)
+        {
+            string path = PivotPaths.Group(weekKey, groupId, tier);
+            return Update(SocialData.Fields((path + "/info", info), (path + "/bots", bots)));
+        }
+
+        public async Task<bool> TryReserveLeagueSeat(string weekKey, string groupId, int maxReal, int tier = 0)
+        {
+            string path = PivotPaths.Group(weekKey, groupId, tier) + (tier > 0 ? "/info/realCount" : "/memberCount");
+            if ((await Read(path)).Number >= maxReal) return false;
+            bool reserved = false;
+            await RunAsync("reserve league seat", () => DatabaseRoot().Child(path).RunTransaction(data =>
+            {
+                int count = data.Value == null ? 0 : Convert.ToInt32(data.Value);
+                reserved = count < maxReal;
+                if (!reserved) return TransactionResult.Abort();
+                data.Value = count + 1;
+                return TransactionResult.Success(data);
+            }, false));
+            return reserved;
+        }
+
+        public Task WriteLeagueScore(string weekKey, string groupId, object score, int tier = 0) =>
+            Update(SocialData.Fields((PivotPaths.Scores(weekKey, groupId, tier) + "/" + Uid, score)));
+
+        public IDisposable WatchLeagueScores(string weekKey, string groupId, Action<DataNode> observer, int tier = 0,
+            Action<string> onError = null)
+        {
+            RequireSuccessfulRead();
+            return Run("attach league child listeners", () =>
+            {
+                var path = DatabaseRoot().Child(PivotPaths.Scores(weekKey, groupId, tier));
+                var scores = new Dictionary<string, object>(StringComparer.Ordinal);
+                bool active = true;
+                void Deliver(ChildChangedEventArgs change, bool removed)
+                {
+                    void Apply()
+                    {
+                        if (!active) return;
+                        try
+                        {
+                            RequireMainThread();
+                            if (change.DatabaseError != null) throw new InvalidOperationException(change.DatabaseError.Message);
+                            var snapshot = change.Snapshot;
+                            if (removed) scores.Remove(snapshot.Key);
+                            else scores[snapshot.Key] = snapshot.Value;
+                            observer(new DataNode(new Dictionary<string, object>(scores)));
+                        }
+                        catch (Exception error)
+                        {
+                            FirebaseStartupTrace.Failure("league child listener", error);
+                            onError?.Invoke(error.GetBaseException().Message);
+                        }
+                    }
+
+                    if (Thread.CurrentThread.ManagedThreadId == mainThread) Apply();
+                    else unity.Post(_ => Apply(), null);
+                }
+                void Upsert(object sender, ChildChangedEventArgs args) => Deliver(args, false);
+                void Remove(object sender, ChildChangedEventArgs args) => Deliver(args, true);
+                path.ChildAdded += Upsert;
+                path.ChildChanged += Upsert;
+                path.ChildRemoved += Remove;
+                return new Subscription(() =>
+                {
+                    active = false;
+                    void Detach()
+                    {
+                        Run("detach league child listeners", () =>
+                        {
+                            path.ChildAdded -= Upsert;
+                            path.ChildChanged -= Upsert;
+                            path.ChildRemoved -= Remove;
+                            return true;
+                        });
+                    }
+                    if (Thread.CurrentThread.ManagedThreadId == mainThread) Detach();
+                    else unity.Post(_ => Detach(), null);
+                });
+            });
+        }
 
         public async Task RegisterPresence()
         {

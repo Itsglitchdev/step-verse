@@ -67,6 +67,7 @@ namespace StepVerse.Tests
                 for (int day = 2; day <= 9; day++)
                 {
                     Click("Advance day");
+                    yield return null;
                     DismissReveals();
                     Click("Set stage 4");
                     var state = game.State;
@@ -87,6 +88,7 @@ namespace StepVerse.Tests
                         Assert.That(game.ClaimChest(1), Is.Null);
                         Debug.Log($"STEPVERSE_CHEST_RELOAD owned={before} receipts unchanged");
                         yield return ShowDebug();
+                        DismissReveals();
                     }
                     if (day == 9)
                     {
@@ -102,6 +104,71 @@ namespace StepVerse.Tests
                 Assert.That(game.State.wardrobe.glow, Is.True);
                 if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-stepverse-stage-screens") >= 0)
                     yield return CaptureIfPortrait();
+            }
+            finally
+            {
+                PlayerPrefs.DeleteKey("StepVerse.Save." + handle);
+                if (previous.Length > 0) PlayerPrefs.SetString("StepVerse.Handle", previous);
+                else PlayerPrefs.DeleteKey("StepVerse.Handle");
+                PlayerPrefs.Save();
+            }
+            yield return new ExitPlayMode();
+        }
+
+        [UnityTest]
+        public IEnumerator DebugLeaguePromotesAndRevealsResume()
+        {
+            yield return new EnterPlayMode();
+            string handle = "QA" + System.Guid.NewGuid().ToString("N").Substring(0, 8).ToUpperInvariant();
+            string previous = PlayerPrefs.GetString("StepVerse.Handle");
+            try
+            {
+                yield return SignIn(handle);
+                yield return ShowDebug();
+                var league = GameServices.Current.League;
+                Assert.That(league.IsMock, Is.True);
+                Assert.That(league.Rows.Length, Is.EqualTo(20));
+                Assert.That(league.Rows.Count(row => row.sim), Is.EqualTo(19));
+                Click("Advance week");
+                yield return null;
+                DismissReveals();
+                int previousTier = league.State.tier;
+                for (int day = 0; day < WeekKey.Days; day++)
+                {
+                    for (int i = 0; i < 20; i++) Click("Add 1,000 steps");
+                    if (day + 1 < WeekKey.Days)
+                    {
+                        Click("Advance day");
+                        yield return null;
+                        DismissReveals();
+                    }
+                }
+                Click("Advance week");
+                yield return null;
+                Assert.That(GameObject.Find("Dismiss last week"), Is.Not.Null);
+                Assert.That(league.State.lastRank, Is.EqualTo(1));
+                Assert.That(league.State.tier, Is.EqualTo(previousTier + 1));
+                Assert.That(league.State.lastResult, Is.EqualTo("Promoted"));
+                DismissReveals();
+                var rival = LeagueEngine.FindRival(league.Rows, league.Uid);
+                if (rival.Needed > 500)
+                {
+                    GameServices.Current.Simulator.Add(rival.Needed - 150);
+                    double until = Time.realtimeSinceStartupAsDouble + 3;
+                    while (LeagueEngine.FindRival(league.Rows, league.Uid).Needed > 500 &&
+                        Time.realtimeSinceStartupAsDouble < until) yield return null;
+                }
+                Click("Simulate app resume");
+                yield return null;
+                Assert.That(GameObject.Find("WalkingReveal"), Is.Not.Null);
+                Assert.That(league.PendingWalk.Steps, Is.EqualTo(500));
+                if (rival.Entry != null)
+                {
+                    Assert.That(league.PendingWalk.Before, Is.GreaterThan(league.PendingWalk.After));
+                    Assert.That(league.PendingWalk.Names, Is.Not.Empty);
+                    Assert.That(GameServices.Current.Session.State.missionProgress.rivalsBeaten, Is.EqualTo(1));
+                }
+                DismissReveals();
             }
             finally
             {
@@ -149,6 +216,8 @@ namespace StepVerse.Tests
 
         private static void DismissReveals()
         {
+            if (GameObject.Find("Dismiss last week") != null) Click("Dismiss last week");
+            if (GameObject.Find("Walk open chests") != null) Click("Walk open chests");
             int guard = 10;
             while (GameObject.Find("ChestRevealPopup") != null && guard-- > 0)
             {
