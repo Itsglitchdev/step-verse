@@ -73,6 +73,7 @@ namespace StepVerse
                 return local;
             }
 
+            remote.audioMuted = local.audioMuted;
             remote.wardrobe = local.wardrobe;
             remote.league = local.league;
             remote.vault = local.vault;

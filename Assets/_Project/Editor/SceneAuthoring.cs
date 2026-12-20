@@ -18,7 +18,8 @@ namespace StepVerse.Editor
     {
         private const string Project = "Assets/_Project";
         private const string BootPath = Project + "/Scenes/Boot/Boot.unity";
-        private const string LobbyPath = Project + "/Scenes/Lobby/Lobby.unity";
+        private const string LegacyLobbyPath = Project + "/Scenes/Lobby/Lobby.unity";
+        private const string HomePath = Project + "/Scenes/Home/Home.unity";
         private const string Prefabs = Project + "/Prefabs";
         private static readonly Color Navy = new(.065f, .085f, .14f);
         private static readonly Color PanelColor = new(.135f, .17f, .245f);
@@ -41,7 +42,9 @@ namespace StepVerse.Editor
                 throw new InvalidOperationException("TextMeshPro default font is missing.");
 
             parkedEnabled = AssetDatabase.LoadAssetAtPath<GameConfig>(Project + "/ScriptableObjects/GameConfig.asset").Rules.parkedFeaturesEnabled;
+            RenameHomeScene();
             CreateRingAsset();
+            AuthorHomeArt();
             AuthorCanvasAssets();
             var boot = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             var serviceAsset = CreateServicePrefab();
@@ -60,7 +63,7 @@ namespace StepVerse.Editor
             var toast = LoadPrefab<TMP_Text>("Toast");
             var card = LoadPrefab<MapCardView>("MapCard");
             BuildLobby(ring, boardRow, memberRow, toast, card);
-            EditorSceneManager.SaveScene(lobby, LobbyPath);
+            EditorSceneManager.SaveScene(lobby, HomePath);
             var canvas = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             font = TMP_Settings.defaultFontAsset;
             BuildCanvas(LoadPrefab<TMP_Text>("LeaderboardRow"), LoadPrefab<TMP_Text>("SquadMemberRow"),
@@ -69,7 +72,7 @@ namespace StepVerse.Editor
             var activeScenes = new System.Collections.Generic.List<EditorBuildSettingsScene>
             {
                 new EditorBuildSettingsScene(BootPath, true),
-                new EditorBuildSettingsScene(LobbyPath, true)
+                new EditorBuildSettingsScene(HomePath, true)
             };
             if (parkedEnabled)
                 activeScenes.Add(new EditorBuildSettingsScene(CanvasPath, true));
@@ -78,14 +81,38 @@ namespace StepVerse.Editor
             WriteHierarchy();
             if (!Application.isBatchMode)
                 EditorSceneManager.OpenScene(BootPath);
-            Debug.Log("STEPVERSE_SCENES_SAVED: Boot, Lobby and MapCanvas");
+            Debug.Log("STEPVERSE_SCENES_SAVED: Boot, Home and parked MapCanvas");
+        }
+
+        private static void RenameHomeScene()
+        {
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(HomePath) != null) return;
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(LegacyLobbyPath) != null)
+            {
+                CheckAssetOperation(AssetDatabase.RenameAsset(LegacyLobbyPath, "Home"));
+            }
+            if (!AssetDatabase.IsValidFolder(Project + "/Scenes/Home"))
+                AssetDatabase.CreateFolder(Project + "/Scenes", "Home");
+            var renamed = Project + "/Scenes/Lobby/Home.unity";
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(renamed) != null)
+                CheckAssetOperation(AssetDatabase.MoveAsset(renamed, HomePath));
+        }
+
+        private static void CheckAssetOperation(string error)
+        {
+            if (!string.IsNullOrEmpty(error)) throw new InvalidOperationException(error);
         }
 
         private static GameServices CreateServicePrefab()
         {
             var root = new GameObject("GameServices");
             var services = root.AddComponent<GameServices>();
-            Bind(services, "config", AssetDatabase.LoadAssetAtPath<GameConfig>(Project + "/ScriptableObjects/GameConfig.asset"));
+            var source = root.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            var audio = root.AddComponent<AudioManager>();
+            Bind(audio, "source", source);
+            Bind(services, "config", AssetDatabase.LoadAssetAtPath<GameConfig>(Project + "/ScriptableObjects/GameConfig.asset"),
+                "audioManager", audio);
             return SavePrefab(services, Prefabs + "/GameServices.prefab");
         }
 
@@ -137,28 +164,43 @@ namespace StepVerse.Editor
         {
             var root = SceneRoot();
             root.gameObject.AddComponent<LobbyGuard>();
-            var body = Box(root, "Lobby content", 0, 0, 1, 1);
+            var canvas = root.GetComponentInParent<Canvas>();
+            var camera = Camera.main;
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = camera;
+            canvas.planeDistance = 10;
+            var body = Box(root, "Home content", 0, 0, 1, 1);
             var loader = Text(root, "Loading progress", "Loading your progress...", 40, .10f, .42f, .90f, .56f, White);
             loader.gameObject.SetActive(false);
-            Text(body, "Title", "STEPVERSE", 62, .06f, .90f, .94f, .98f, Accent);
-            var stats = Text(body, "Stats", "Handle   /   LV 1   /   0 XP\n0 Coins      ·      0 day streak",
-                36, .06f, .80f, .94f, .90f, White);
-            var xp = Image(body, "XP track", .16f, .79f, .84f, .80f, PanelColor);
+            var top = Box(body, "Top bar", .04f, .92f, .96f, .988f);
+            var flame = Image(top, "Streak flame", .008f, .37f, .059f, .87f, Color.white);
+            flame.sprite = Art("Streak flame");
+            flame.preserveAspect = true;
+            var stats = Text(top, "Stats", "Handle   /   LV 1   /   0 XP\n0 Coins      ·      0 day streak",
+                29, .065f, .14f, .73f, 1, White, TextAlignmentOptions.Left);
+            var xp = Image(top, "XP track", .066f, .04f, .69f, .11f, PanelColor);
             var fill = Image(xp.rectTransform, "XP fill", 0, 0, 0, 1, Accent);
+            var world = BuildWorld(body, camera);
             var ring = BuildRing(body, ringSprite);
-            Text(body, "Step source", "SIMULATED", 28, .20f, .53f, .80f, .57f, Accent);
+            var ringRect = (RectTransform)ring.transform;
+            ringRect.anchorMin = new Vector2(.29f, .162f);
+            ringRect.anchorMax = new Vector2(.71f, .355f);
+            Text(body, "Step source", "SIMULATED", 23, .70f, .215f, .95f, .246f, Accent);
             var toggles = Box(body, "Mode controls", 0, 0, 1, 1);
             var mode = Text(toggles, "Selected mode", "Solo", 35, .37f, .46f, .63f, .52f, White);
             var solo = Button(toggles, "Solo", "Solo", .08f, .46f, .35f, .52f);
             var squad = Button(toggles, "Squad", "Squad", .65f, .46f, .92f, .52f);
             var maps = BuildCarousel(body, card);
-            var missionsButton = Button(body, "Missions", "Daily missions", .08f, .13f, .48f, .19f);
-            var leaderboardButton = Button(body, "Leaderboard", "Leaderboard", .52f, .13f, .92f, .19f);
             var collectionButton = Button(body, "Collection", "Collection", .30f, .075f, .70f, .124f);
-            var connection = Connection(body);
+            collectionButton.gameObject.SetActive(parkedEnabled);
+            var connection = Connection(top);
+            var chip = (RectTransform)connection.transform;
+            chip.anchorMin = new Vector2(.72f, .15f);
+            chip.anchorMax = new Vector2(1, .95f);
             var debug = BuildDebug(body);
             var missions = BuildMissions(body);
             var leaderboard = BuildLeaderboard(body, boardRow);
+            BuildHomeNavigation(body, missions, leaderboard, out var missionsButton, out var leaderboardButton);
             var squadView = BuildSquad(body, memberRow);
             toggles.gameObject.SetActive(parkedEnabled);
             maps.gameObject.SetActive(parkedEnabled);
@@ -171,7 +213,7 @@ namespace StepVerse.Editor
 
             var view = root.gameObject.AddComponent<LobbyView>();
             Bind(view, "content", body.gameObject, "loading", loader, "stats", stats,
-                "xpFill", fill.rectTransform, "stepRing", ring, "debug", debug, "toasts", toasts, "connection", connection,
+                "xpFill", fill.rectTransform, "stepRing", ring, "world", world, "debug", debug, "toasts", toasts, "connection", connection,
                 "soloButton", solo, "squadButton", squad, "leaderboardButton", leaderboardButton,
                 "missionsButton", missionsButton, "mode", mode, "squadView", squadView, "leaderboard", leaderboard,
                 "missions", missions, "maps", maps, "collectionButton", collectionButton, "collection", collection);
@@ -216,7 +258,7 @@ namespace StepVerse.Editor
             ring.fillOrigin = (int)UnityEngine.UI.Image.Origin360.Top;
             ring.fillAmount = 0;
             var hold = goal.gameObject.AddComponent<LongPress>();
-            var value = Text(goal, "Step total", "0\n/ 10,000", 39, 0, .23f, 1, .84f, White);
+            var value = Text(goal, "Step total", "0\nof 10,000", 39, 0, .23f, 1, .84f, White);
             Text(goal, "Debug hint", "Hold for debug", 24, 0, .11f, 1, .37f, Accent);
             var view = goal.gameObject.AddComponent<StepRingView>();
             Bind(view, "hold", hold, "ring", ring, "total", value);
@@ -276,11 +318,18 @@ namespace StepVerse.Editor
             Text(panel, "Speed label", "steps/sec", 25, .64f, .43f, .93f, .52f, White);
             var reset = Button(panel, "Reset day", "Reset day", .07f, .28f, .48f, .42f);
             var advance = Button(panel, "Advance day", "Advance day", .52f, .28f, .93f, .42f);
-            var close = Button(panel, "Close debug", "Close", .27f, .06f, .73f, .20f);
+            var stageButtons = new Button[5];
+            for (int i = 0; i < stageButtons.Length; i++)
+            {
+                float left = .04f + i * .185f;
+                stageButtons[i] = Button(panel, "Set stage " + i, "Set stage\n" + i, left, .12f, left + .17f, .25f);
+                stageButtons[i].GetComponentInChildren<TMP_Text>().fontSize = 24;
+            }
+            var close = Button(panel, "Close debug", "Close", .33f, .01f, .67f, .105f);
             var view = panel.gameObject.AddComponent<DebugPanelView>();
             Bind(view, "increments", buttons, "incrementLabels", labels, "auto", auto,
                 "autoLabel", auto.GetComponentInChildren<TMP_Text>(), "speed", speed,
-                "reset", reset, "advance", advance, "close", close);
+                "reset", reset, "advance", advance, "close", close, "stageButtons", stageButtons);
             panel.gameObject.SetActive(false);
             return view;
         }
@@ -511,7 +560,7 @@ namespace StepVerse.Editor
             foreach (var (setting, index) in EditorBuildSettings.scenes.Select((scene, i) => (scene, i)))
                 result.AppendLine($"{index}: {setting.path} ({(setting.enabled ? "enabled" : "disabled")})");
             Directory.CreateDirectory("Logs");
-            File.WriteAllText("Logs/Stage2A-Hierarchy.txt", result.ToString());
+            File.WriteAllText("Logs/Stage3B-Hierarchy.txt", result.ToString());
             Debug.Log(result.ToString());
         }
 

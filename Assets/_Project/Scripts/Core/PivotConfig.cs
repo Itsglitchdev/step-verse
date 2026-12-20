@@ -17,6 +17,11 @@ namespace StepVerse
     public sealed class PivotConfig
     {
         public int[] worldStageThresholds;
+        public string[] stageBanners;
+        public float worldTransitionSeconds, worldPulseRate, gremlinJump, gremlinBob, gremlinSquash;
+        public float worldShakeFrequency, worldShakeDistance, chestShakeSeconds, chestShakeFrequency, chestShakeAngle;
+        public float stepCountSeconds;
+        public int stageBurstCount, goldenBurstCount;
         public ChestRule[] chests;
         public int fallbackCoins;
         public int shopItemCount, commonShopCoins, rareShopCoins;

@@ -10,6 +10,8 @@ namespace StepVerse
         public static GameServices Current { get; private set; }
 
         [SerializeField] private GameConfig config;
+        [SerializeField] private AudioManager audioManager;
+        public AudioManager Audio => audioManager;
         public RuleSet Rules => config.Rules;
         public GameSession Session { get; private set; }
         public SocialSession Social { get; private set; }
@@ -85,6 +87,7 @@ namespace StepVerse
             }
 
             Session = new GameSession(Rules, SaveStore, clock, saved);
+            audioManager?.SetMuted(Session.State.audioMuted);
             Social = new SocialSession(Backend, Session, Rules, Handle, initial);
             Simulator = new SimulatedStepProvider(clock);
             Steps = new StepService(Session, new StepValidator(Rules), Simulator);

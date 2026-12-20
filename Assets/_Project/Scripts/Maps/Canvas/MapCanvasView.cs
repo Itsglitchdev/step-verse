@@ -59,7 +59,7 @@ namespace StepVerse
             stepRing.Bind(debug);
             squad.Bind(services);
             leaderboard.Bind(services);
-            back.onClick.AddListener(() => SceneManager.LoadScene("Lobby"));
+            back.onClick.AddListener(() => SceneManager.LoadScene("Home"));
             missionButton.onClick.AddListener(() => missions.Open(services, toasts));
             socialButton.onClick.AddListener(OpenSocial);
             place.onClick.AddListener(() => PlaceSelection());

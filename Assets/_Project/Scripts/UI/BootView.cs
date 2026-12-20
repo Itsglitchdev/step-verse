@@ -72,7 +72,7 @@ namespace StepVerse
                 }
                 connection.SetState(services.Backend.IsMock, services.Backend.Connected);
                 FirebaseStartupTrace.Phase("Boot: loading Lobby");
-                SceneManager.LoadScene("Lobby");
+                SceneManager.LoadScene("Home");
             }
             catch (Exception error)
             {

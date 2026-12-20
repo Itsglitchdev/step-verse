@@ -12,6 +12,7 @@ namespace StepVerse
         [SerializeField] private TMP_Text stats;
         [SerializeField] private RectTransform xpFill;
         [SerializeField] private StepRingView stepRing;
+        [SerializeField] private WorldStageController world;
         [SerializeField] private DebugPanelView debug;
         [SerializeField] private ToastView toasts;
         [SerializeField] private ConnectionChipView connection;
@@ -46,6 +47,7 @@ namespace StepVerse
 
             loading.gameObject.SetActive(false);
             content.SetActive(true);
+            world.Bind(services);
             debug.Bind(services, toasts);
             stepRing.Bind(debug);
             if (services.Rules.parkedFeaturesEnabled)
@@ -71,7 +73,7 @@ namespace StepVerse
             services.Social.Start();
             RefreshSocial();
             if (FirebaseStartupTrace.AutoLogin)
-                FirebaseStartupTrace.Phase($"Lobby: ready, backend={(services.Social.IsMock ? "MOCK" : "Firebase")}");
+                FirebaseStartupTrace.Phase($"Home: ready, backend={(services.Social.IsMock ? "MOCK" : "Firebase")}");
             if (services.Rules.parkedFeaturesEnabled && CanvasLaunch.AutoOpen && !openedDevCanvas)
             {
                 openedDevCanvas = true;
@@ -112,12 +114,17 @@ namespace StepVerse
             float xp = next == null ? 1f : (float)(state.lifetimeXp - level.xp) / (next.xp - level.xp);
             xpFill.anchorMax = new Vector2(xp, 1);
             stepRing.SetProgress(steps, services.Rules);
+            world.Refresh(steps);
         }
 
         private void LevelUp(int level) => toasts.Show($"Level {level} unlocked");
         private void StreakUnlocked(string unlock) => toasts.Show($"Streak unlock · {unlock}");
 
-        private void Milestone(MilestoneRule rule) => toasts.Show($"{Number(rule.steps)} reached, +{rule.ink} Coins");
+        private void Milestone(MilestoneRule rule)
+        {
+            services.Audio?.PlayCoin();
+            toasts.Show($"{Number(rule.steps)} reached, +{rule.ink} Coins");
+        }
 
         private void RefreshSocial()
         {

@@ -7,6 +7,7 @@ namespace StepVerse
     [Serializable]
     public sealed class GameState
     {
+        public bool audioMuted;
         public int saveVersion;
         public int chestClaimedMask;
         public WardrobeData wardrobe = new();

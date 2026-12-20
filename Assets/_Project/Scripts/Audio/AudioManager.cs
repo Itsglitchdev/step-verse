@@ -7,10 +7,24 @@ namespace StepVerse
         [SerializeField] private AudioSource source;
         [SerializeField] private AudioClip pixelTick;
 
-        public void PlayPixelTick()
+        [SerializeField] private AudioClip tap, chestShake, stageUp, coin, banner;
+
+        public void SetMuted(bool muted)
         {
-            if (pixelTick != null)
-                source.PlayOneShot(pixelTick, 0.25f);
+            if (source != null) source.mute = muted;
+        }
+
+        public void PlayPixelTick() => Play(pixelTick, 0.25f);
+        public void PlayTap() => Play(tap);
+        public void PlayChestShake() => Play(chestShake);
+        public void PlayStageUp() => Play(stageUp);
+        public void PlayCoin() => Play(coin);
+        public void PlayBanner() => Play(banner);
+
+        private void Play(AudioClip clip, float volume = 1)
+        {
+            if (clip != null && source != null && !source.mute)
+                source.PlayOneShot(clip, volume);
         }
     }
 }

@@ -17,6 +17,25 @@ MonoBehaviour:
     parkedFeaturesEnabled: 0
     pivot:
       worldStageThresholds: 00000000c4090000881300004c1d000010270000
+      stageBanners:
+      - Chronically Online
+      - Lights on. Baby steps.
+      - Shoes on. Respect.
+      - Touching grass.
+      - CERTIFIED OUTSIDE
+      worldTransitionSeconds: 0.8
+      worldPulseRate: 2.2
+      gremlinJump: 94
+      gremlinBob: 7
+      gremlinSquash: 0.15
+      worldShakeFrequency: 24
+      worldShakeDistance: 10
+      chestShakeSeconds: 0.34
+      chestShakeFrequency: 76
+      chestShakeAngle: 16
+      stepCountSeconds: 0.28
+      stageBurstCount: 26
+      goldenBurstCount: 85
       chests:
       - steps: 2500
         coins: 10

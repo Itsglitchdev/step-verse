@@ -7,7 +7,7 @@ namespace StepVerse
 {
     public sealed class DebugPanelView : MonoBehaviour
     {
-        [SerializeField] private Button[] increments;
+        [SerializeField] private Button[] increments, stageButtons;
         [SerializeField] private TMP_Text[] incrementLabels;
         [SerializeField] private Button auto, reset, advance, close;
         [SerializeField] private TMP_Text autoLabel;
@@ -41,7 +41,23 @@ namespace StepVerse
             reset.onClick.AddListener(() => { toasts.Clear(); owner.Simulator.ResetDay(); });
             advance.gameObject.SetActive(Debug.isDebugBuild);
             advance.onClick.AddListener(() => { toasts.Clear(); owner.Simulator.AdvanceDay(); });
+            for (int i = 0; i < stageButtons.Length; i++)
+            {
+                int steps = owner.Rules.pivot.worldStageThresholds[i];
+                stageButtons[i].onClick.AddListener(() => SetStage(steps));
+            }
             close.onClick.AddListener(Toggle);
+        }
+
+        private void SetStage(int steps)
+        {
+            if (services.Steps.Source != StepSource.Simulated) return;
+            services.Simulator.AutoWalk = false;
+            autoLabel.text = "Auto-walk off";
+            toasts.Clear();
+            if (services.Session.State.todaySteps > steps)
+                services.Simulator.ResetDay();
+            services.Simulator.Add(steps - services.Session.State.todaySteps);
         }
 
         public void Toggle()
