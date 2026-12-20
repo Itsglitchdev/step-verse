@@ -55,7 +55,7 @@ namespace StepVerse
             this.rules = rules;
             this.handle = handle;
             created = initial["profile"]["createdAt"].Exists ? initial["profile"]["createdAt"].Number : SocialData.Now;
-            Squad = initial["squadId"].Text;
+            Squad = rules.parkedFeaturesEnabled ? initial["squadId"].Text : "";
             squads = new SquadService(backend);
         }
 
@@ -129,7 +129,8 @@ namespace StepVerse
                 Presence = value;
                 Changed?.Invoke();
             }));
-            dayListeners.Add(backend.Watch($"squadDaily/{day}", value =>
+            if (rules.parkedFeaturesEnabled)
+                dayListeners.Add(backend.Watch($"squadDaily/{day}", value =>
             {
                 SquadTotals = value;
                 Changed?.Invoke();
@@ -173,7 +174,7 @@ namespace StepVerse
                 && game.AwardSquadGoal())
             {
                 immediate = true;
-                Toast?.Invoke($"Squad goal reached, +{rules.squadGoalInk} ink");
+                Toast?.Invoke($"Squad goal reached, +{rules.squadGoalInk} Coins");
             }
             Changed?.Invoke();
         }

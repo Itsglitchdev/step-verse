@@ -41,6 +41,8 @@ namespace StepVerse
         {
             if (remote == null)
                 return local;
+            SaveMigration.Apply(local);
+            SaveMigration.Apply(remote);
             local.missionProgress ??= new MissionProgress();
             local.missionProgress.colors ??= new List<int>();
             local.unlocks ??= new List<string>();
@@ -50,6 +52,9 @@ namespace StepVerse
                 {
                     local.inkSpent = Math.Max(local.inkSpent, remote.inkSpent);
                     local.megaStampUsed |= remote.megaStampUsed;
+                    local.chestClaimedMask |= remote.chestClaimedMask;
+                    local.pivotMissionClaims |= remote.pivotMissionClaims;
+                    local.pivotMissionBonusClaimed |= remote.pivotMissionBonusClaimed;
                     local.missionClaims |= remote.missionClaims;
                     local.missionBonusClaimed |= remote.missionBonusClaimed;
                     local.bonusInk = Math.Max(local.bonusInk, remote.bonusInk);
@@ -68,6 +73,17 @@ namespace StepVerse
                 return local;
             }
 
+            remote.wardrobe = local.wardrobe;
+            remote.league = local.league;
+            remote.vault = local.vault;
+            if (remote.dayKey == local.dayKey)
+            {
+                remote.chestClaimedMask |= local.chestClaimedMask;
+                remote.pivotMissionClaims |= local.pivotMissionClaims;
+                remote.pivotMissionBonusClaimed |= local.pivotMissionBonusClaimed;
+                remote.bonusInk = Math.Max(remote.bonusInk, local.bonusInk);
+                remote.unlocks = remote.unlocks.Union(local.unlocks).ToList();
+            }
             remote.debugDayOffset = local.debugDayOffset;
             return remote;
         }
@@ -91,6 +107,10 @@ namespace StepVerse
                 squadGoalAwarded = today["missionsDone"][SquadAwardKey].True,
                 megaStamps = goalHit ? rules.megaStampsPerGoal : 0,
                 megaStampUsed = today["megaStampUsed"].True,
+                saveVersion = (int)today["saveVersion"].Number,
+                chestClaimedMask = (int)today["chestClaimedMask"].Number,
+                pivotMissionClaims = (int)today["missionsDone"]["pivotClaims"].Number,
+                pivotMissionBonusClaimed = today["missionsDone"]["pivotAllClaimed"].True,
                 missionClaims = (int)today["missionsDone"]["claims"].Number,
                 missionBonusClaimed = today["missionsDone"]["allClaimed"].True,
                 missionProgress = DecodeMissionProgress(today["missionProgress"]),
@@ -119,7 +139,7 @@ namespace StepVerse
                     if (unlock.Value is true)
                         state.unlocks.Add(unlock.Key);
             state.unlocksAtDayStart.AddRange(state.unlocks);
-            return state;
+            return SaveMigration.Apply(state, rules.pivot?.startingTier ?? 1);
         }
 
         public static Dictionary<string, object> Snapshot(string uid, string handle, string squad, long created,
@@ -136,7 +156,8 @@ namespace StepVerse
                 [$"{user}/today"] = Fields(("dayKey", s.dayKey), ("steps", s.todaySteps), ("source", source),
                     ("milestoneMask", s.milestoneMask), ("inkSpent", s.inkSpent), ("bonusInk", s.bonusInk),
                                         ("missionsDone", Fields((SquadAwardKey, s.squadGoalAwarded), ("claims", s.missionClaims),
-                        ("allClaimed", s.missionBonusClaimed))), ("missionProgress", EncodeMissionProgress(s.missionProgress)),
+                        ("allClaimed", s.missionBonusClaimed), ("pivotClaims", s.pivotMissionClaims),
+                        ("pivotAllClaimed", s.pivotMissionBonusClaimed))), ("chestClaimedMask", s.chestClaimedMask), ("saveVersion", s.saveVersion), ("missionProgress", EncodeMissionProgress(s.missionProgress)),
                     ("megaStampUsed", s.megaStampUsed), ("updatedAt", stamp)),
                 [$"{user}/lifetime"] = Fields(("steps", s.lifetimeSteps), ("xp", s.lifetimeXp)),
                 [$"{user}/streak"] = Fields(("count", s.streak.count), ("lastGoalDay", s.lastGoalDay ?? ""),

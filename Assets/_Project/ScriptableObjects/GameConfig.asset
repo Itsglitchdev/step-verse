@@ -12,7 +12,109 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 29335c9b90e3491ca65556d46ef60201, type: 3}
   m_Name: GameConfig
   m_EditorClassIdentifier:
+  itemCatalog: {fileID: 11400000, guid: a0e39fa1ca2c4ba083113f2203609092, type: 2}
   rules:
+    parkedFeaturesEnabled: 0
+    pivot:
+      worldStageThresholds: 00000000c4090000881300004c1d000010270000
+      chests:
+      - steps: 2500
+        coins: 10
+        xp: 0
+        dropsItem: 0
+        poolOrder:
+      - steps: 5000
+        coins: 20
+        xp: 0
+        dropsItem: 1
+        poolOrder: 000000000100000002000000
+      - steps: 7500
+        coins: 30
+        xp: 0
+        dropsItem: 0
+        poolOrder:
+      - steps: 10000
+        coins: 50
+        xp: 100
+        dropsItem: 1
+        poolOrder: 010000000200000000000000
+      fallbackCoins: 25
+      shopItemCount: 2
+      commonShopCoins: 60
+      rareShopCoins: 150
+      groupSize: 20
+      maxRealPerGroup: 10
+      promoteTop: 5
+      demoteBottom: 5
+      dailyLeagueCap: 20000
+      startingTier: 1
+      botDailyTargetMin: 3000
+      botDailyTargetMax: 14000
+      tierNames:
+      - Chronically Online
+      - Touching Grass
+      - Main Character
+      - Certified Outside
+      levelUnlocks:
+      - level: 2
+        xp: 1000
+        unlocks:
+        - L2 title
+      - level: 3
+        xp: 2500
+        unlocks:
+        - Gremlin colour
+      - level: 4
+        xp: 5000
+        unlocks:
+        - Second wardrobe preset
+      - level: 5
+        xp: 8000
+        unlocks:
+        - L5 title
+      - level: 6
+        xp: 12000
+        unlocks:
+        - Emote
+      - level: 8
+        xp: 23000
+        unlocks:
+        - L8 title
+      - level: 10
+        xp: 40000
+        unlocks:
+        - Gold name plate
+      missions:
+      - name: Early Bird
+        target: 1500
+        startHour: -1
+        endHour: 12
+        ink: 15
+        description: Walk before noon
+      - name: Open 2 chests
+        target: 2
+        startHour: -1
+        endHour: -1
+        ink: 15
+        description: Open two daily chests
+      - name: Equip a new item
+        target: 1
+        startHour: -1
+        endHour: -1
+        ink: 15
+        description: Equip a newly owned wardrobe item
+      - name: Midday Reset
+        target: 1000
+        startHour: 12
+        endHour: 16
+        ink: 15
+        description: Walk between noon and 4 pm
+      - name: Beat a rival
+        target: 1
+        startHour: -1
+        endHour: -1
+        ink: 15
+        description: Pass a rival in the weekly league
     dailyGoal: 10000
     rewardCap: 20000
     stepsPerInk: 100

@@ -48,15 +48,17 @@ namespace StepVerse
             for (int i = 0; i < selected.Length; i++)
             {
                 int index = selected[i];
-                var rule = services.Rules.missions[index];
+                var rule = services.Rules.ActiveMissions[index];
                 long value = session.Missions.Progress(state, index, services.SquadMode, services.Social.SquadSteps);
                 long target = session.Missions.Target(index, services.SquadMode, services.Social.MemberCount);
-                bool claimed = MissionService.Claimed(state, index);
+                bool claimed = session.Missions.IsClaimed(state, index);
                 rows[i].text = $"{rule.name}\n{LobbyView.Number(Math.Min(value, target))} / {LobbyView.Number(target)}";
                 claims[i].interactable = !claimed && value >= target;
-                labels[i].text = claimed ? "Claimed" : $"Claim +{rule.ink}";
+                labels[i].text = claimed ? "Claimed" : $"Claim +{rule.ink} Coins";
+                if (!services.Rules.parkedFeaturesEnabled && (index == 1 || index == 2 || index == 4) && value < target)
+                    labels[i].text = "Coming later";
             }
-            note.text = state.missionBonusClaimed ? "Daily sticker unlocked" : $"Claim all three for +{services.Rules.allMissionsInk} ink and a sticker";
+            note.text = session.Missions.IsBonusClaimed(state) ? "Daily sticker unlocked" : $"Claim all three for +{services.Rules.allMissionsInk} Coins and a sticker";
         }
 
         private void Claim(int row)
@@ -65,7 +67,7 @@ namespace StepVerse
             if (!services.Session.ClaimMission(selected[row], services.SquadMode, social.SquadSteps, social.MemberCount))
                 return;
             social.RequestProgressSync();
-            toasts.Show($"+{services.Rules.missions[selected[row]].ink} ink · mission claimed");
+            toasts.Show($"+{services.Rules.ActiveMissions[selected[row]].ink} Coins · mission claimed");
             Refresh();
         }
     }

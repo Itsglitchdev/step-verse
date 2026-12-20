@@ -43,7 +43,7 @@ namespace StepVerse
             string uid, long now, int ink, BrushRule brush, bool stamp, bool stampAvailable)
         {
             if (stamp && !stampAvailable) return "No Mega Stamp available today.";
-            if (ink < Cost(brush, stamp)) return "You need more ink.";
+            if (ink < Cost(brush, stamp)) return "You need more Coins.";
             if (cells == null || cells.Count == 0) return "The brush must fit on the wall.";
             foreach (var cell in cells)
             {

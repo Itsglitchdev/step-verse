@@ -203,6 +203,18 @@ namespace StepVerse
             });
         }
 
+        public Task<DataNode> ReadWardrobe() => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
+        public Task WriteWardrobe(WardrobeData wardrobe) => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
+        public Task<DataNode> ReadPlayerLeague() => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
+        public Task WritePlayerLeague(LeagueData league) => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
+        public Task<DataNode> ReadVault() => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
+        public Task WriteVault(VaultData vault) => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
+        public Task<DataNode> ReadLeagueGroup(string weekKey, string groupId) => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
+        public Task CreateLeagueGroup(string weekKey, string groupId, object info, object bots) => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
+        public Task<bool> TryReserveLeagueSeat(string weekKey, string groupId, int maxReal) => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
+        public Task WriteLeagueScore(string weekKey, string groupId, object score) => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
+        public IDisposable WatchLeagueScores(string weekKey, string groupId, Action<DataNode> observer) => throw new NotSupportedException("Live pivot operations are deferred beyond Stage 3A.");
+
         public async Task RegisterPresence()
         {
             RequireSuccessfulRead();

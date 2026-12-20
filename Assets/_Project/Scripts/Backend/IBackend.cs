@@ -18,6 +18,17 @@ namespace StepVerse
         Task Update(IReadOnlyDictionary<string, object> changes);
         Task Publish(string path, object value);
         Task RegisterPresence();
+        Task<DataNode> ReadWardrobe();
+        Task WriteWardrobe(WardrobeData wardrobe);
+        Task<DataNode> ReadPlayerLeague();
+        Task WritePlayerLeague(LeagueData league);
+        Task<DataNode> ReadVault();
+        Task WriteVault(VaultData vault);
+        Task<DataNode> ReadLeagueGroup(string weekKey, string groupId);
+        Task CreateLeagueGroup(string weekKey, string groupId, object info, object bots);
+        Task<bool> TryReserveLeagueSeat(string weekKey, string groupId, int maxReal);
+        Task WriteLeagueScore(string weekKey, string groupId, object score);
+        IDisposable WatchLeagueScores(string weekKey, string groupId, Action<DataNode> observer);
         Task PlacePixels(PixelPlacement placement);
         IDisposable WatchPixels(string day, Action<int, WallPixel?> observer);
         IDisposable Watch(string path, Action<DataNode> observer, string order = null, int last = 0);

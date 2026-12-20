@@ -8,6 +8,7 @@ using UnityEngine;
 
 namespace StepVerse.Tests
 {
+    [Ignore("Step Canvas is parked in Spec v2. Re-enable the legacy flow before running these tests.")]
     public sealed class CanvasTests
     {
         private RuleSet config;
@@ -32,7 +33,7 @@ namespace StepVerse.Tests
             Assert.That(rules.CanOverwrite(old, "b", 1000, true), Is.True);
             var empty = new Dictionary<int, WallPixel>();
             Assert.That(rules.Validate(new Dictionary<int, int> { [20] = 0 }, empty, "a", 1000, 0, config.brushes[0], false, false),
-                Does.Contain("more ink"));
+                Does.Contain("more Coins"));
             Assert.That(rules.Validate(new Dictionary<int, int> { [4096] = 1 }, empty, "a", 1000, 10, config.brushes[0], false, false),
                 Does.Contain("outside"));
         }

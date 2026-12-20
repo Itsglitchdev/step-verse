@@ -25,6 +25,7 @@ namespace StepVerse.Editor
         private static readonly Color Accent = new(.67f, .98f, .55f);
         private static readonly Color White = new(.94f, .97f, 1f);
         private static TMP_FontAsset font;
+        private static bool parkedEnabled;
 
         [MenuItem("StepVerse/Build Scenes and Prefabs")]
         public static void Build()
@@ -39,6 +40,7 @@ namespace StepVerse.Editor
             if (font == null)
                 throw new InvalidOperationException("TextMeshPro default font is missing.");
 
+            parkedEnabled = AssetDatabase.LoadAssetAtPath<GameConfig>(Project + "/ScriptableObjects/GameConfig.asset").Rules.parkedFeaturesEnabled;
             CreateRingAsset();
             AuthorCanvasAssets();
             var boot = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
@@ -64,12 +66,14 @@ namespace StepVerse.Editor
             BuildCanvas(LoadPrefab<TMP_Text>("LeaderboardRow"), LoadPrefab<TMP_Text>("SquadMemberRow"),
                 LoadPrefab<TMP_Text>("Toast"), AssetDatabase.LoadAssetAtPath<Sprite>(Project + "/Art/StepRing.png"));
             EditorSceneManager.SaveScene(canvas, CanvasPath);
-            EditorBuildSettings.scenes = new[]
+            var activeScenes = new System.Collections.Generic.List<EditorBuildSettingsScene>
             {
                 new EditorBuildSettingsScene(BootPath, true),
-                new EditorBuildSettingsScene(LobbyPath, true),
-                new EditorBuildSettingsScene(CanvasPath, true)
+                new EditorBuildSettingsScene(LobbyPath, true)
             };
+            if (parkedEnabled)
+                activeScenes.Add(new EditorBuildSettingsScene(CanvasPath, true));
+            EditorBuildSettings.scenes = activeScenes.ToArray();
             AssetDatabase.SaveAssets();
             WriteHierarchy();
             if (!Application.isBatchMode)
@@ -106,7 +110,7 @@ namespace StepVerse.Editor
         {
             var card = Box(null, "MapCard", 0, 0, 1, 1);
             Text(card, "Map title", "Step Canvas", 53, .13f, .57f, .87f, .94f, Accent);
-            Text(card, "Map description", "Turn your walks into ink for a shared pixel wall.",
+            Text(card, "Map description", "Turn your walks into Coins for a shared pixel wall.",
                 31, .17f, .28f, .83f, .61f, White);
             var action = Button(card, "Map action", "Step Canvas", .24f, .06f, .76f, .29f);
             var view = card.gameObject.AddComponent<MapCardView>();
@@ -119,7 +123,7 @@ namespace StepVerse.Editor
             var root = SceneRoot();
             var services = ((GameObject)PrefabUtility.InstantiatePrefab(prefab.gameObject)).GetComponent<GameServices>();
             Text(root, "Title", "STEPVERSE", 86, .08f, .74f, .92f, .86f, Accent);
-            Text(root, "Tagline", "Every step becomes ink.", 43, .08f, .67f, .92f, .74f, White);
+            Text(root, "Tagline", "Every step becomes Coins.", 43, .08f, .67f, .92f, .74f, White);
             Text(root, "Handle label", "Choose your handle", 40, .10f, .53f, .90f, .59f, White);
             var handle = Field(root, "Handle", .12f, .45f, .88f, .53f, 12);
             var enter = Button(root, "Enter Lobby", "Enter lobby", .20f, .36f, .80f, .43f);
@@ -137,7 +141,7 @@ namespace StepVerse.Editor
             var loader = Text(root, "Loading progress", "Loading your progress...", 40, .10f, .42f, .90f, .56f, White);
             loader.gameObject.SetActive(false);
             Text(body, "Title", "STEPVERSE", 62, .06f, .90f, .94f, .98f, Accent);
-            var stats = Text(body, "Stats", "Handle   /   LV 1   /   0 XP\n0 ink      ·      0 day streak",
+            var stats = Text(body, "Stats", "Handle   /   LV 1   /   0 XP\n0 Coins      ·      0 day streak",
                 36, .06f, .80f, .94f, .90f, White);
             var xp = Image(body, "XP track", .16f, .79f, .84f, .80f, PanelColor);
             var fill = Image(xp.rectTransform, "XP fill", 0, 0, 0, 1, Accent);
@@ -156,6 +160,8 @@ namespace StepVerse.Editor
             var missions = BuildMissions(body);
             var leaderboard = BuildLeaderboard(body, boardRow);
             var squadView = BuildSquad(body, memberRow);
+            toggles.gameObject.SetActive(parkedEnabled);
+            maps.gameObject.SetActive(parkedEnabled);
             var collection = BuildCollection(body);
             var toastArea = Box(body, "Toast area", 0, 0, 1, 1);
             var normal = Box(toastArea, "Normal toast host", .07f, .04f, .93f, .12f);
@@ -223,7 +229,7 @@ namespace StepVerse.Editor
             string[] titles = { "Step Canvas", "Doomscroll Dragon", "Echoes", "Page Turner" };
             string[] descriptions =
             {
-                "Turn your walks into ink for a shared pixel wall.",
+                "Turn your walks into Coins for a shared pixel wall.",
                 "Fight a shared boss with your daily steps.",
                 "Race the ghost of yesterday’s you.",
                 "A story that only moves when you do."
@@ -307,6 +313,7 @@ namespace StepVerse.Editor
             var panel = Popup(root, "Leaderboard panel", "Leaderboard", out var close);
             var today = Button(panel, "Today tab", "Today", .07f, .78f, .47f, .86f);
             var squads = Button(panel, "Squads tab", "Squads", .53f, .78f, .93f, .86f);
+            squads.gameObject.SetActive(parkedEnabled);
             var rows = List(panel, "Leaderboard rows", .07f, .14f, .93f, .77f);
             var pinned = Text(rows, "Pinned own row", "You · …", 29, 0, 0, 1, 1, White, TextAlignmentOptions.TopLeft);
             pinned.richText = false;

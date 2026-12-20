@@ -39,6 +39,9 @@ namespace StepVerse
     [Serializable]
     public sealed class RuleSet
     {
+        public bool parkedFeaturesEnabled;
+        public PivotConfig pivot;
+        public MissionRule[] ActiveMissions => parkedFeaturesEnabled ? missions : pivot.missions;
         public int dailyGoal;
         public int rewardCap;
         public int stepsPerInk;

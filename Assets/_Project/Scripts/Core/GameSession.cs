@@ -23,7 +23,7 @@ namespace StepVerse
             this.clock = clock;
             Rewards = new RewardEngine(rules);
             Missions = new MissionService(rules);
-            State = initial ?? save.Load();
+            State = SaveMigration.Apply(initial ?? save.Load(), rules.pivot?.startingTier ?? 1);
             State.missionProgress ??= new MissionProgress();
             State.missionProgress.colors ??= new List<int>();
             State.unlocks ??= new List<string>();
@@ -72,6 +72,8 @@ namespace StepVerse
             State.lifetimeXp += Rewards.XpFromSteps(after) - Rewards.XpFromSteps(before);
             var earned = Rewards.NewMilestones(before, after, (MilestoneSet)State.milestoneMask);
             State.milestoneMask |= (int)earned;
+            if (!rules.parkedFeaturesEnabled)
+                State.chestClaimedMask |= (int)earned;
             for (int i = 0; i < rules.milestones.Length; i++)
             {
                 if ((earned & RewardEngine.Bit(i)) == 0)
@@ -112,6 +114,9 @@ namespace StepVerse
             int spent = State.inkSpent;
             bool stampUsed = State.megaStampUsed;
             int claims = State.missionClaims;
+            int pivotClaims = State.pivotMissionClaims;
+            int chestClaims = State.chestClaimedMask;
+            bool pivotBonus = State.pivotMissionBonusClaimed;
             bool missionBonus = State.missionBonusClaimed;
             var painted = new MissionProgress { pixels = State.missionProgress.pixels, colors = State.missionProgress.colors };
             string sticker = $"Daily sticker {State.dayKey}";
@@ -124,12 +129,19 @@ namespace StepVerse
             State.inkSpent = spent;
             State.megaStampUsed = stampUsed;
             State.missionClaims = claims;
+            State.pivotMissionClaims = pivotClaims;
+            State.chestClaimedMask = chestClaims;
+            State.pivotMissionBonusClaimed = pivotBonus;
             State.missionBonusClaimed = missionBonus;
             State.missionProgress = painted;
             for (int i = 0; i < rules.missions.Length; i++)
                 if (MissionService.Claimed(State, i))
                     State.bonusInk += rules.missions[i].ink;
-            if (missionBonus)
+            if (!rules.parkedFeaturesEnabled)
+                for (int i = 0; i < rules.pivot.missions.Length; i++)
+                    if ((pivotClaims & ~claims & (1 << i)) != 0 || ((i == 1 || i == 2 || i == 4) && (pivotClaims & claims & (1 << i)) != 0))
+                        State.bonusInk += rules.pivot.missions[i].ink;
+            if (missionBonus || pivotBonus)
             {
                 State.bonusInk += rules.allMissionsInk;
                 AddUnlock(sticker);
@@ -184,6 +196,9 @@ namespace StepVerse
             State.source = StepSource.Simulated;
             State.missionProgress = new MissionProgress();
             State.missionClaims = 0;
+            State.pivotMissionClaims = 0;
+            State.pivotMissionBonusClaimed = false;
+            State.chestClaimedMask = 0;
             State.missionBonusClaimed = false;
             State.megaStampUsed = false;
             State.squadGoalAwarded = false;

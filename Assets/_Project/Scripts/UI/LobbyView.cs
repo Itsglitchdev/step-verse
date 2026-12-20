@@ -48,11 +48,14 @@ namespace StepVerse
             content.SetActive(true);
             debug.Bind(services, toasts);
             stepRing.Bind(debug);
-            maps.Bind(toasts);
-            squadView.Bind(services);
+            if (services.Rules.parkedFeaturesEnabled)
+            {
+                maps.Bind(toasts);
+                squadView.Bind(services);
+                soloButton.onClick.AddListener(SelectSolo);
+                squadButton.onClick.AddListener(SelectSquad);
+            }
             leaderboard.Bind(services);
-            soloButton.onClick.AddListener(SelectSolo);
-            squadButton.onClick.AddListener(SelectSquad);
             leaderboardButton.onClick.AddListener(OpenLeaderboard);
             missionsButton.onClick.AddListener(() => missions.Open(services, toasts));
 
@@ -69,7 +72,7 @@ namespace StepVerse
             RefreshSocial();
             if (FirebaseStartupTrace.AutoLogin)
                 FirebaseStartupTrace.Phase($"Lobby: ready, backend={(services.Social.IsMock ? "MOCK" : "Firebase")}");
-            if (CanvasLaunch.AutoOpen && !openedDevCanvas)
+            if (services.Rules.parkedFeaturesEnabled && CanvasLaunch.AutoOpen && !openedDevCanvas)
             {
                 openedDevCanvas = true;
                 UnityEngine.SceneManagement.SceneManager.LoadScene("MapCanvas");
@@ -103,7 +106,7 @@ namespace StepVerse
             var session = services.Session;
             var state = session.State;
             stats.text = $"{services.Handle}   /   LV {session.Level}   /   {Number(state.lifetimeXp)} XP\n" +
-                         $"{session.Ink} ink      ·      {state.streak.count} day streak";
+                         $"{session.Ink} Coins      ·      {state.streak.count} day streak";
             var level = session.Rewards.Levels.ForXp(state.lifetimeXp);
             var next = session.Rewards.Levels.Next(state.lifetimeXp);
             float xp = next == null ? 1f : (float)(state.lifetimeXp - level.xp) / (next.xp - level.xp);
@@ -114,7 +117,7 @@ namespace StepVerse
         private void LevelUp(int level) => toasts.Show($"Level {level} unlocked");
         private void StreakUnlocked(string unlock) => toasts.Show($"Streak unlock · {unlock}");
 
-        private void Milestone(MilestoneRule rule) => toasts.Show($"{Number(rule.steps)} reached, +{rule.ink} ink");
+        private void Milestone(MilestoneRule rule) => toasts.Show($"{Number(rule.steps)} reached, +{rule.ink} Coins");
 
         private void RefreshSocial()
         {

@@ -130,7 +130,7 @@ namespace StepVerse
             viewport.AcceptInput = !(missions.gameObject.activeSelf || debug.gameObject.activeSelf ||
                 leaderboard.gameObject.activeSelf || squad.gameObject.activeSelf);
             displayInk = Mathf.MoveTowards(displayInk, services.Session.Ink, Time.unscaledDeltaTime * 55);
-            ink.text = $"{Mathf.RoundToInt(displayInk)} ink";
+            ink.text = $"{Mathf.RoundToInt(displayInk)} Coins";
 
             if (CanvasLaunch.AutoPaint && paint.Loaded && !busy && Time.unscaledTime >= nextPaint)
             {
@@ -275,7 +275,7 @@ namespace StepVerse
             brushLabel.text = stamp < 0 ? rules.brushes[brush].name : stamps[stamp].title;
             stampControls.SetActive(session.CanStamp);
             SetSwatches();
-            placeLabel.text = stamp >= 0 ? "Place stamp · free" : $"Place ({rules.brushes[brush].cost} ink)";
+            placeLabel.text = stamp >= 0 ? "Place stamp · free" : $"Place ({rules.brushes[brush].cost} Coins)";
             place.interactable = !busy && selected >= 0 && services.Backend.Connected;
         }
 
@@ -305,7 +305,7 @@ namespace StepVerse
             reloading = false;
         }
 
-        private void Milestone(MilestoneRule rule) => toasts.Show($"{LobbyView.Number(rule.steps)} reached, +{rule.ink} ink");
+        private void Milestone(MilestoneRule rule) => toasts.Show($"{LobbyView.Number(rule.steps)} reached, +{rule.ink} Coins");
         private void LevelUp(int level) => toasts.Show($"Level {level} unlocked");
         private void StreakUnlocked(string unlock) => toasts.Show($"Streak unlock · {unlock}");
 

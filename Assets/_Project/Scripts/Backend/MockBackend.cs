@@ -71,6 +71,56 @@ namespace StepVerse
             });
         }
 
+        public Task<DataNode> ReadWardrobe() => Read(PivotPaths.Wardrobe(Uid));
+        public Task WriteWardrobe(WardrobeData wardrobe) => Update(new Dictionary<string, object>
+        {
+            [PivotPaths.Wardrobe(Uid)] = SocialData.Fields(
+                ("owned", wardrobe.owned.ToDictionary(id => id, _ => (object)true)),
+                ("equipped", SocialData.Fields(("head", wardrobe.equipped.head), ("face", wardrobe.equipped.face),
+                    ("body", wardrobe.equipped.body), ("feet", wardrobe.equipped.feet))),
+                ("dropsSeedIndex", wardrobe.dropsSeedIndex))
+        });
+
+        public Task<DataNode> ReadPlayerLeague() => Read(PivotPaths.PlayerLeague(Uid));
+        public Task WritePlayerLeague(LeagueData league) => Update(new Dictionary<string, object>
+        {
+            [PivotPaths.PlayerLeague(Uid)] = SocialData.Fields(("tier", league.tier), ("weekKey", league.weekKey),
+                ("groupId", league.groupId), ("lastRank", league.lastRank), ("lastResult", league.lastResult),
+                ("lastSeenRank", league.lastSeenRank), ("lastSeenSteps", league.lastSeenSteps), ("lastSeenAt", league.lastSeenAt))
+        });
+
+        public Task<DataNode> ReadVault() => Read(PivotPaths.Vault(Uid));
+        public Task WriteVault(VaultData vault) => Update(new Dictionary<string, object>
+        {
+            [PivotPaths.Vault(Uid)] = SocialData.Fields(("claimed", vault.claimed.ToDictionary(id => id, _ => (object)true)))
+        });
+
+        public Task<DataNode> ReadLeagueGroup(string weekKey, string groupId) => Read(PivotPaths.Group(weekKey, groupId));
+
+        public Task CreateLeagueGroup(string weekKey, string groupId, object info, object bots)
+        {
+            string path = PivotPaths.Group(weekKey, groupId);
+            if (At(path + "/info").Exists || At(path + "/bots").Exists)
+                throw new InvalidOperationException("League group already exists.");
+            return Update(new Dictionary<string, object> { [path + "/info"] = info, [path + "/bots"] = bots });
+        }
+
+        public async Task<bool> TryReserveLeagueSeat(string weekKey, string groupId, int maxReal)
+        {
+            string path = PivotPaths.Group(weekKey, groupId) + "/memberCount";
+            long previous = At(path).Number;
+            if (previous >= maxReal)
+                return false;
+            await Update(new Dictionary<string, object> { [path] = previous + 1 });
+            return true;
+        }
+
+        public Task WriteLeagueScore(string weekKey, string groupId, object score) =>
+            Update(new Dictionary<string, object> { [PivotPaths.Scores(weekKey, groupId) + "/" + Uid] = score });
+
+        public IDisposable WatchLeagueScores(string weekKey, string groupId, Action<DataNode> observer) =>
+            Watch(PivotPaths.Scores(weekKey, groupId), observer);
+
         public Task RegisterPresence() => Update(new Dictionary<string, object>
         {
             [$"presence/{Uid}"] = SocialData.Fields(("online", true), ("lastSeen", SocialData.Now))

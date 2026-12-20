@@ -7,6 +7,13 @@ namespace StepVerse
     [Serializable]
     public sealed class GameState
     {
+        public int saveVersion;
+        public int chestClaimedMask;
+        public WardrobeData wardrobe = new();
+        public LeagueData league = new();
+        public VaultData vault = new();
+        public int pivotMissionClaims;
+        public bool pivotMissionBonusClaimed;
         public string dayKey;
         public int todaySteps;
         public int milestoneMask;
@@ -47,7 +54,7 @@ namespace StepVerse
                 return new GameState();
             try
             {
-                return JsonUtility.FromJson<GameState>(json) ?? new GameState();
+                return SaveMigration.Apply(JsonUtility.FromJson<GameState>(json));
             }
             catch (ArgumentException)
             {

@@ -1,0 +1,111 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a0e39fa1ca2c4ba083113f2203609091, type: 3}
+  m_Name: ItemCatalog
+  m_EditorClassIdentifier:
+  items:
+  - id: beanie
+    name: Beanie
+    setId: streetwear
+    slot: 0
+    rarity: 0
+    sprite: {fileID: 0}
+  - id: track-cap
+    name: Track cap
+    setId: sporty
+    slot: 0
+    rarity: 0
+    sprite: {fileID: 0}
+  - id: bucket-hat
+    name: Bucket hat
+    setId: streetwear
+    slot: 0
+    rarity: 1
+    sprite: {fileID: 0}
+  - id: cosmic-crown
+    name: Cosmic crown
+    setId: cosmic
+    slot: 0
+    rarity: 2
+    sprite: {fileID: 0}
+  - id: freckles
+    name: Freckles
+    setId: streetwear
+    slot: 1
+    rarity: 0
+    sprite: {fileID: 0}
+  - id: round-glasses
+    name: Round glasses
+    setId: sporty
+    slot: 1
+    rarity: 0
+    sprite: {fileID: 0}
+  - id: sports-shades
+    name: Sports shades
+    setId: streetwear
+    slot: 1
+    rarity: 1
+    sprite: {fileID: 0}
+  - id: star-glasses
+    name: Star glasses
+    setId: cosmic
+    slot: 1
+    rarity: 2
+    sprite: {fileID: 0}
+  - id: street-tee
+    name: Street tee
+    setId: streetwear
+    slot: 2
+    rarity: 0
+    sprite: {fileID: 0}
+  - id: track-tee
+    name: Track tee
+    setId: sporty
+    slot: 2
+    rarity: 0
+    sprite: {fileID: 0}
+  - id: varsity-jacket
+    name: Varsity jacket
+    setId: streetwear
+    slot: 2
+    rarity: 1
+    sprite: {fileID: 0}
+  - id: cosmic-hoodie
+    name: Cosmic hoodie
+    setId: cosmic
+    slot: 2
+    rarity: 2
+    sprite: {fileID: 0}
+  - id: canvas-shoes
+    name: Canvas shoes
+    setId: streetwear
+    slot: 3
+    rarity: 0
+    sprite: {fileID: 0}
+  - id: running-shoes
+    name: Running shoes
+    setId: sporty
+    slot: 3
+    rarity: 0
+    sprite: {fileID: 0}
+  - id: retro-trainers
+    name: Retro trainers
+    setId: streetwear
+    slot: 3
+    rarity: 1
+    sprite: {fileID: 0}
+  - id: moon-boots
+    name: Moon boots
+    setId: cosmic
+    slot: 3
+    rarity: 2
+    sprite: {fileID: 0}

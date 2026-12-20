@@ -6,6 +6,8 @@ namespace StepVerse
     public sealed class GameConfig : ScriptableObject
     {
         [SerializeField] private RuleSet rules = new();
+        [SerializeField] private ItemCatalog itemCatalog;
+        public ItemCatalog ItemCatalog => itemCatalog;
         public RuleSet Rules => rules;
     }
 }

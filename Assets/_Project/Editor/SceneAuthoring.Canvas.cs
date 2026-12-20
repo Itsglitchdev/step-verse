@@ -156,7 +156,7 @@ namespace StepVerse.Editor
             var top = Box(root, "Top bar", 0, 0, 1, 1);
             var back = Button(top, "Back to Lobby", "‹ Lobby", .04f, .93f, .29f, .98f);
             Text(top, "Map title", "STEP CANVAS", 57, .30f, .93f, .95f, .99f, Accent);
-            var ink = Text(top, "Ink balance", "0 ink", 36, .32f, .85f, .62f, .92f, Accent);
+            var ink = Text(top, "Coin balance", "0 Coins", 36, .32f, .85f, .62f, .92f, Accent);
             var flame = Image(top, "Streak flame", .655f, .872f, .686f, .904f, White);
             flame.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Project + "/Art/StreakFlame.png");
             flame.preserveAspect = true;
@@ -234,7 +234,7 @@ namespace StepVerse.Editor
                 stamps[i] = AssetDatabase.LoadAssetAtPath<StampDesign>(StampPath(i));
             }
             stampRoot.gameObject.SetActive(false);
-            var place = Button(footer, "Place pixels", "Place (1 ink)", .24f, .103f, .76f, .153f);
+            var place = Button(footer, "Place pixels", "Place (1 Coins)", .24f, .103f, .76f, .153f);
             var missionsButton = Button(footer, "Missions", "Missions", .06f, .047f, .43f, .097f);
             var socialButton = Button(footer, "Social sidebar", "Progress", .57f, .047f, .94f, .097f);
             var connection = Connection(root);
