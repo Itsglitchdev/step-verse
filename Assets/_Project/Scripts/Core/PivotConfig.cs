@@ -17,6 +17,14 @@ namespace StepVerse
     public sealed class PivotConfig
     {
         public int[] worldStageThresholds;
+        [UnityEngine.SerializeField] private int nameMin = 3, nameMax = 12, tagAttempts = 12;
+        public int welcomeMinName => nameMin;
+        public int welcomeMaxName => nameMax;
+        public int welcomeTagAttempts => tagAttempts;
+        [UnityEngine.SerializeField] private float loginTimeout = 4;
+        public float welcomeTimeout => loginTimeout;
+        [UnityEngine.SerializeField] private string[] blockedNames = { "fuck", "shit", "bitch", "cunt" };
+        public string[] welcomeBlocked => blockedNames;
         public string[] stageBanners;
         public float worldTransitionSeconds, worldPulseRate, gremlinJump, gremlinBob, gremlinSquash;
         public float worldShakeFrequency, worldShakeDistance, chestShakeSeconds, chestShakeFrequency, chestShakeAngle;
@@ -35,6 +43,8 @@ namespace StepVerse
         public float botRestFraction, leagueRefreshSeconds, leagueToastSeconds, leagueRevealSeconds, debugAutowalkSeconds;
         public int leagueGroupReadLimit, leagueJoinAttempts, leagueBotRosterSize, minStepsForReveal, revealNameLimit;
         public int debugResumeSteps, debugLeagueIncrement;
+        public int androidStepSensorType, androidPermissionApi, androidPermanentDenials;
+        public float androidSampleTimeoutSeconds;
         public LevelRule[] levelUnlocks;
         public MissionRule[] missions;
     }

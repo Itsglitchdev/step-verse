@@ -11,7 +11,8 @@ namespace StepVerse
         [SerializeField] private TMP_Text[] incrementLabels;
         [SerializeField] private Button auto, reset, advance, close, resetWardrobe, grantWardrobe, claimChests;
         [SerializeField] private Button advanceWeek, simulateResume, leagueIncrement;
-        [SerializeField] private TMP_Text autoLabel;
+        [SerializeField] private TMP_Text autoLabel, debugTitle, sensorReadout;
+        [SerializeField] private GameObject simulatedControls, diagnostics;
         [SerializeField] private TMP_InputField speed;
         private GameServices services;
         private ToastView toasts;
@@ -73,11 +74,30 @@ namespace StepVerse
 
         public void Toggle()
         {
-            if (services.Steps.Source != StepSource.Simulated)
-                return;
             bool show = !gameObject.activeSelf;
             gameObject.SetActive(show);
             toasts.ShowAboveDebug(show);
+            if (show) RefreshDiagnostics();
+        }
+
+        private void Update() => RefreshDiagnostics();
+
+        private void RefreshDiagnostics()
+        {
+            if (services == null) return;
+            var selection = services.AndroidSteps;
+            bool simulated = services.Steps.Source == StepSource.Simulated;
+            simulatedControls.SetActive(simulated);
+            debugTitle.text = simulated ? "SIMULATED STEPS" : "REAL STEPS DEBUG";
+            diagnostics.SetActive(selection.IsAndroid);
+            if (!selection.IsAndroid) return;
+            var counter = services.Session.State.sensorReading.counter;
+            var result = selection.Latest;
+            string age = selection.Age < 0 ? "Waiting for sample" : $"{selection.Age:F1}s ago";
+            sensorReadout.text = $"Provider {services.Steps.Source} · Permission {selection.State}\n" +
+                $"Raw {selection.Raw} · Baseline {counter.baseline} · Carry {counter.carry}\n" +
+                $"Last total {counter.lastTotal} · Today {services.Session.State.todaySteps}\n" +
+                $"Accepted +{result.AcceptedDelta} · Rejected {result.RejectedDelta} · Event {age}";
         }
     }
 }

@@ -28,6 +28,18 @@ namespace StepVerse
             return Task.CompletedTask;
         }
 
+        public Task SignInGuest(GuestIdentity guest) => SignIn("guest-" + guest.Key);
+
+        public Task<bool> ReserveHandle(string key)
+        {
+            string path = "handles/" + key;
+            var current = At(path);
+            if (current.Exists) return Task.FromResult(current.Text == Uid);
+            Set(path, Uid);
+            database.Notify();
+            return Task.FromResult(true);
+        }
+
         public Task<DataNode> Read(string path) => Task.FromResult(At(path));
 
         public Task Update(IReadOnlyDictionary<string, object> changes)

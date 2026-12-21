@@ -51,6 +51,7 @@ namespace StepVerse
             var session = services.Session;
             var wardrobe = session.State.wardrobe;
             gremlin.SetLook(wardrobe, session.Items);
+            gremlin.Tint(ProfilePalette.Color(session.State.profileColor));
             var shown = session.Items.Where(item => item.slot == slot).ToArray();
             for (int i = 0; i < tabs.Length; i++) tabs[i].interactable = i != (int)slot;
             for (int i = 0; i < cells.Length; i++)

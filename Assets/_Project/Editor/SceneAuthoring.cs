@@ -148,17 +148,7 @@ namespace StepVerse.Editor
 
         private static void BuildBoot(GameServices prefab)
         {
-            var root = SceneRoot();
-            var services = ((GameObject)PrefabUtility.InstantiatePrefab(prefab.gameObject)).GetComponent<GameServices>();
-            Text(root, "Title", "STEPVERSE", 86, .08f, .74f, .92f, .86f, Accent);
-            Text(root, "Tagline", "Every step becomes Coins.", 43, .08f, .67f, .92f, .74f, White);
-            Text(root, "Handle label", "Choose your handle", 40, .10f, .53f, .90f, .59f, White);
-            var handle = Field(root, "Handle", .12f, .45f, .88f, .53f, 12);
-            var enter = Button(root, "Enter Lobby", "Enter lobby", .20f, .36f, .80f, .43f);
-            var status = Text(root, "Sign-in status", "", 30, .10f, .28f, .90f, .35f, White);
-            var connection = Connection(root);
-            var view = root.gameObject.AddComponent<BootView>();
-            Bind(view, "services", services, "handleInput", handle, "enter", enter, "status", status, "connection", connection);
+            BuildWelcome(prefab);
         }
 
         private static void BuildLobby(Sprite ringSprite, TMP_Text boardRow, TMP_Text memberRow, TMP_Text toast, MapCardView card)
@@ -186,7 +176,7 @@ namespace StepVerse.Editor
             var ringRect = (RectTransform)ring.transform;
             ringRect.anchorMin = new Vector2(.29f, .162f);
             ringRect.anchorMax = new Vector2(.71f, .355f);
-            Text(body, "Step source", "SIMULATED", 23, .70f, .215f, .95f, .246f, Accent);
+            var sourceBadge = Text(body, "Step source", "SIMULATED", 23, .70f, .215f, .95f, .246f, Hex(0xFFC46B));
             var toggles = Box(body, "Mode controls", 0, 0, 1, 1);
             var mode = Text(toggles, "Selected mode", "Solo", 35, .37f, .46f, .63f, .52f, White);
             var solo = Button(toggles, "Solo", "Solo", .08f, .46f, .35f, .52f);
@@ -218,9 +208,11 @@ namespace StepVerse.Editor
             var reveal = BuildChestReveal(body);
             int chestCount = AssetDatabase.LoadAssetAtPath<GameConfig>(Project + "/ScriptableObjects/GameConfig.asset").Rules.pivot.chests.Length;
             var leagueHome = BuildLeagueHome(body, leaguePanel, navigation, mini, chestCount);
+            var stepSettings = BuildStepSettings(body, sourceBadge);
+            StyleWoodlandHome(body);
             var view = root.gameObject.AddComponent<LobbyView>();
             Bind(view, "content", body.gameObject, "loading", loader, "stats", stats,
-                "xpFill", fill.rectTransform, "stepRing", ring, "world", world, "wardrobe", wardrobe, "chestReveal", reveal, "leagueHome", leagueHome, "debug", debug, "toasts", toasts, "connection", connection,
+                "xpFill", fill.rectTransform, "stepRing", ring, "world", world, "wardrobe", wardrobe, "chestReveal", reveal, "leagueHome", leagueHome, "stepSettings", stepSettings, "debug", debug, "toasts", toasts, "connection", connection,
                 "soloButton", solo, "squadButton", squad, "leaderboardButton", leaderboardButton,
                 "missionsButton", missionsButton, "mode", mode, "squadView", squadView, "leaderboard", leaderboard,
                 "missions", missions, "maps", maps, "collectionButton", collectionButton, "collection", collection);
@@ -309,34 +301,38 @@ namespace StepVerse.Editor
         private static DebugPanelView BuildDebug(RectTransform root)
         {
             var panel = Image(root, "Simulated debug panel", .055f, .03f, .945f, .49f, PanelColor).rectTransform;
-            Text(panel, "Debug title", "SIMULATED STEPS", 42, .06f, .87f, .94f, .99f, Accent);
+            var title = Text(panel, "Debug title", "STEP DEBUG", 42, .06f, .87f, .94f, .99f, Accent);
+            var simControls = Box(panel, "Simulated controls", 0, 0, 1, 1);
+            var diagnostics = Image(panel, "Android sensor diagnostics", 0, 1.01f, 1, 1.34f, PanelColor);
+            var sensorReadout = Text(diagnostics.rectTransform, "Sensor readout", "", 25, .045f, .018f, .955f, .98f, White, TextAlignmentOptions.MidlineLeft);
+            diagnostics.gameObject.SetActive(false);
             string[] increments = { "+10", "+100", "+1000" };
             var buttons = new Button[increments.Length];
             var labels = new TMP_Text[buttons.Length];
             for (int i = 0; i < buttons.Length; i++)
             {
                 float left = .06f + i * .30f;
-                buttons[i] = Button(panel, increments[i], increments[i], left, .70f, left + .27f, .85f);
+                buttons[i] = Button(simControls, increments[i], increments[i], left, .70f, left + .27f, .85f);
                 labels[i] = buttons[i].GetComponentInChildren<TMP_Text>();
             }
-            var auto = Button(panel, "Auto walk", "Auto-walk off", .07f, .58f, .60f, .695f);
-            var speed = Field(panel, "Steps per second", .64f, .58f, .93f, .695f, 2);
+            var auto = Button(simControls, "Auto walk", "Auto-walk off", .07f, .58f, .60f, .695f);
+            var speed = Field(simControls, "Steps per second", .64f, .58f, .93f, .695f, 2);
             speed.contentType = TMP_InputField.ContentType.IntegerNumber;
-            var reset = Button(panel, "Reset day", "Reset day", .07f, .468f, .48f, .57f);
-            var advance = Button(panel, "Advance day", "Advance day", .52f, .468f, .93f, .57f);
-            var resetWardrobe = Button(panel, "Reset wardrobe", "Reset\nwardrobe", .05f, .335f, .33f, .46f);
-            var grantWardrobe = Button(panel, "Grant all items", "Grant all\nitems", .36f, .335f, .64f, .46f);
-            var claimChests = Button(panel, "Claim all ready chests", "Claim all\nready chests", .67f, .335f, .95f, .46f);
+            var reset = Button(simControls, "Reset day", "Reset day", .07f, .468f, .48f, .57f);
+            var advance = Button(simControls, "Advance day", "Advance day", .52f, .468f, .93f, .57f);
+            var resetWardrobe = Button(simControls, "Reset wardrobe", "Reset\nwardrobe", .05f, .335f, .33f, .46f);
+            var grantWardrobe = Button(simControls, "Grant all items", "Grant all\nitems", .36f, .335f, .64f, .46f);
+            var claimChests = Button(simControls, "Claim all ready chests", "Claim all\nready chests", .67f, .335f, .95f, .46f);
             var stageButtons = new Button[5];
             for (int i = 0; i < stageButtons.Length; i++)
             {
                 float left = .04f + i * .185f;
-                stageButtons[i] = Button(panel, "Set stage " + i, "Set stage\n" + i, left, .21f, left + .17f, .325f);
+                stageButtons[i] = Button(simControls, "Set stage " + i, "Set stage\n" + i, left, .21f, left + .17f, .325f);
                 stageButtons[i].GetComponentInChildren<TMP_Text>().fontSize = 24;
             }
-            var week = Button(panel, "Advance week", "Advance\nweek", .05f, .09f, .33f, .205f);
-            var resume = Button(panel, "Simulate app resume", "Simulate resume\n(+500 steps)", .36f, .09f, .64f, .205f);
-            var increment = Button(panel, "Add 1,000 steps", "Add 1,000\nsteps", .67f, .09f, .95f, .205f);
+            var week = Button(simControls, "Advance week", "Advance\nweek", .05f, .09f, .33f, .205f);
+            var resume = Button(simControls, "Simulate app resume", "Simulate resume\n(+500 steps)", .36f, .09f, .64f, .205f);
+            var increment = Button(simControls, "Add 1,000 steps", "Add 1,000\nsteps", .67f, .09f, .95f, .205f);
             foreach (var button in new[] { week, resume, increment }) button.GetComponentInChildren<TMP_Text>().fontSize = 24;
             var close = Button(panel, "Close debug", "Close", .33f, .005f, .67f, .085f);
             var view = panel.gameObject.AddComponent<DebugPanelView>();
@@ -344,7 +340,8 @@ namespace StepVerse.Editor
                 "autoLabel", auto.GetComponentInChildren<TMP_Text>(), "speed", speed,
                 "reset", reset, "advance", advance, "close", close, "stageButtons", stageButtons,
                 "resetWardrobe", resetWardrobe, "grantWardrobe", grantWardrobe, "claimChests", claimChests,
-                "advanceWeek", week, "simulateResume", resume, "leagueIncrement", increment);
+                "advanceWeek", week, "simulateResume", resume, "leagueIncrement", increment,
+                "debugTitle", title, "simulatedControls", simControls.gameObject, "sensorReadout", sensorReadout, "diagnostics", diagnostics.gameObject);
             panel.gameObject.SetActive(false);
             return view;
         }
@@ -575,7 +572,7 @@ namespace StepVerse.Editor
             foreach (var (setting, index) in EditorBuildSettings.scenes.Select((scene, i) => (scene, i)))
                 result.AppendLine($"{index}: {setting.path} ({(setting.enabled ? "enabled" : "disabled")})");
             Directory.CreateDirectory("Logs");
-            File.WriteAllText("Logs/Stage3D-Hierarchy.txt", result.ToString());
+            File.WriteAllText("Logs/StageUI1-Hierarchy.txt", result.ToString());
             Debug.Log(result.ToString());
         }
 

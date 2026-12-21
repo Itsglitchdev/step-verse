@@ -72,6 +72,10 @@ MonoBehaviour:
       startingTier: 1
       botDailyTargetMin: 3000
       botDailyTargetMax: 14000
+      androidStepSensorType: 19
+      androidPermissionApi: 29
+      androidPermanentDenials: 2
+      androidSampleTimeoutSeconds: 10
       botEarlyStart: 6
       botEarlyEnd: 19
       botLateStart: 11

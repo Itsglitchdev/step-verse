@@ -16,7 +16,7 @@ namespace StepVerse
             IReadOnlyList<ItemDefinition> items)
         {
             rank.text = position.ToString();
-            player.text = string.IsNullOrEmpty(row.title) ? row.handle : $"{row.handle} · {row.title}";
+            player.text = string.IsNullOrEmpty(row.title) ? HandleFormatter.Rich(row.handle) : $"{HandleFormatter.Rich(row.handle)} · {row.title}";
             steps.text = LobbyView.Number(row.steps);
             badge.text = row.sim ? "SIM" : mine ? row.source == "simulated" ? "YOU · FLASK" : "YOU · ✓"
                 : row.source == "simulated" ? "FLASK" : "✓";

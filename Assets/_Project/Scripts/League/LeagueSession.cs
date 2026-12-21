@@ -68,6 +68,13 @@ namespace StepVerse
                 day = new LeagueDay { key = game.State.dayKey };
                 State.days.Add(day);
             }
+            if (steps > 0 && source == StepSource.Simulated && !State.simulatedDays.Contains(day.key))
+            {
+                State.simulatedDays.Add(day.key);
+                metadata = true;
+                Dirty();
+                game.SaveLocal();
+            }
             int capped = Math.Clamp(steps, 0, config.dailyLeagueCap);
             if (capped <= day.steps) return;
             day.steps = capped;
@@ -313,9 +320,12 @@ namespace StepVerse
             string key = week ?? State.weekKey;
             int score = WeeklyScore.Sum(State.days, key, config.dailyLeagueCap);
             if (week == null) score = Math.Max(score, highestWritten);
-            return new LeagueEntry { id = backend.Uid, handle = handle, steps = score,
+            var start = WeekKey.Start(key);
+            bool simulatedWeek = State.simulatedDays.Any(day => string.CompareOrdinal(day, Clock.Key(start)) >= 0 &&
+                string.CompareOrdinal(day, Clock.Key(start.AddDays(WeekKey.Days))) < 0);
+            return new LeagueEntry { id = backend.Uid, handle = handle, steps = score, color = game.State.profileColor,
                 look = LookCode.Build(game.State.wardrobe.equipped), title = game.State.wardrobe.equippedTitle ?? "",
-                source = SocialData.SourceName(game.State.source), online = backend.Connected };
+                source = simulatedWeek ? "simulated" : SocialData.SourceName(game.State.source), online = backend.Connected };
         }
 
         private static LeagueEntry[] Real(DataNode data, DataNode status) => data.Children.Select(entry =>

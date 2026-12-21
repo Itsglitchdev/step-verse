@@ -118,6 +118,7 @@ namespace StepVerse
                 int total = Math.Min(config.dailyLeagueCap, day == low ? (int)(target * config.botRestFraction) : target);
                 score += date == now.Date ? (int)(total * smooth) : total;
             }
+            name = HandleFormatter.Plain(name, TagGenerator.Candidates(botId + seed, name, 1).First());
             return new LeagueEntry { id = botId, handle = name, steps = score, sim = true, source = "SIM",
                 look = look, color = config.botColors[color] };
         }

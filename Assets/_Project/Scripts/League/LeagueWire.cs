@@ -11,7 +11,8 @@ namespace StepVerse
             ("weekResultPending", data.weekResultPending), ("lastSeenRank", data.lastSeenRank),
             ("lastSeenSteps", data.lastSeenSteps), ("lastSeenAt", data.lastSeenAt), ("lastSeenReadyMask", data.lastSeenReadyMask),
             ("lastSeenDayKey", data.lastSeenDayKey),
-            ("days", data.days.GroupBy(day => day.key).ToDictionary(g => g.Key, g => (object)g.Max(day => day.steps))));
+            ("days", data.days.GroupBy(day => day.key).ToDictionary(g => g.Key, g => (object)g.Max(day => day.steps))),
+            ("simulatedDays", data.simulatedDays.Distinct().ToDictionary(day => day, _ => (object)true)));
 
         public static LeagueData Decode(DataNode node)
         {
@@ -30,6 +31,7 @@ namespace StepVerse
                 lastSeenAt = node["lastSeenAt"].Number,
                 lastSeenReadyMask = (int)node["lastSeenReadyMask"].Number,
                 lastSeenDayKey = node["lastSeenDayKey"].Text,
+                simulatedDays = node["simulatedDays"].Children.Where(day => day.Value is true).Select(day => day.Key).ToList(),
                 days = node["days"].Children.Select(day => new LeagueDay { key = day.Key, steps = (int)new DataNode(day.Value).Number }).ToList()
             };
         }
@@ -51,19 +53,20 @@ namespace StepVerse
             result.lastSeenReadyMask = latestSeen.lastSeenReadyMask;
             result.lastSeenRows = latestSeen.lastSeenRows;
             result.lastSeenDayKey = latestSeen.lastSeenDayKey;
+            result.simulatedDays = local.simulatedDays.Union(server.simulatedDays).ToList();
             result.days = local.days.Concat(server.days).GroupBy(day => day.key)
                 .Select(group => new LeagueDay { key = group.Key, steps = group.Max(day => day.steps) }).ToList();
             return result;
         }
 
         public static Dictionary<string, object> Score(LeagueEntry entry) => SocialData.Fields(
-            ("handle", entry.handle), ("look", entry.look), ("title", entry.title), ("steps", entry.steps),
+            ("handle", entry.handle), ("look", entry.look), ("title", entry.title), ("color", entry.color), ("steps", entry.steps),
             ("source", entry.source), ("updatedAt", SocialData.Now));
 
         public static LeagueEntry DecodeScore(string id, DataNode data) => new()
         {
             id = id, handle = data["handle"].Text, look = data["look"].Text, title = data["title"].Text,
-            steps = (int)data["steps"].Number, source = data["source"].Text
+            steps = (int)data["steps"].Number, source = data["source"].Text, color = (int)data["color"].Number
         };
     }
 }

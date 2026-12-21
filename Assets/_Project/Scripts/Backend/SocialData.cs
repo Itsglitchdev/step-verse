@@ -53,6 +53,13 @@ namespace StepVerse
             local.unlocks ??= new List<string>();
             local.league = remote.league = LeagueWire.Reconcile(local.league, remote.league);
             MergeChestAndWardrobe(local, remote);
+            remote.sensorReading = local.sensorReading;
+            remote.preferSimulatedSteps = local.preferSimulatedSteps;
+            if (local.dayKey == remote.dayKey && (local.hasSimulatedSteps || remote.hasSimulatedSteps))
+            {
+                local.hasSimulatedSteps = remote.hasSimulatedSteps = true;
+                local.source = remote.source = StepSource.Simulated;
+            }
             if (settlePrevious != null && local.dayKey != remote.dayKey)
             {
                 var older = string.CompareOrdinal(local.dayKey, remote.dayKey) < 0 ? local : remote;
@@ -118,6 +125,7 @@ namespace StepVerse
             var state = new GameState
             {
                 dayKey = day,
+                hasSimulatedSteps = today["hasSimulatedSteps"].True,
                 wardrobe = DecodeWardrobe(user["wardrobe"]),
                 league = LeagueWire.Decode(user["league"]) ?? new LeagueData(),
                 legacyChestCoins = (int)user["lifetime"]["legacyChestCoins"].Number,
@@ -177,9 +185,9 @@ namespace StepVerse
             string user = $"users/{uid}";
             var fields = new Dictionary<string, object>
             {
-                [$"{user}/profile"] = Fields(("handle", handle), ("color", "green"), ("level", session.Level),
+                [$"{user}/profile"] = Fields(("handle", handle), ("name", handle.Split('#')[0]), ("tag", handle.Contains("#") ? handle.Split('#')[1] : "AAA"), ("color", session.State.profileColor), ("level", session.Level),
                     ("xp", s.lifetimeXp), ("createdAt", created)),
-                [$"{user}/today"] = Fields(("dayKey", s.dayKey), ("steps", s.todaySteps), ("source", source),
+                [$"{user}/today"] = Fields(("dayKey", s.dayKey), ("steps", s.todaySteps), ("source", source), ("hasSimulatedSteps", s.hasSimulatedSteps),
                     ("milestoneMask", s.milestoneMask), ("inkSpent", s.inkSpent), ("bonusInk", s.bonusInk),
                                         ("missionsDone", Fields((SquadAwardKey, s.squadGoalAwarded), ("claims", s.missionClaims),
                         ("allClaimed", s.missionBonusClaimed), ("pivotClaims", s.pivotMissionClaims),

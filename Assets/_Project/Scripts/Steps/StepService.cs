@@ -36,6 +36,11 @@ namespace StepVerse
         private void OnSteps(int delta, double elapsed, bool catchUp)
         {
             session.RefreshDay();
+            if (provider is AndroidSensorStepProvider)
+            {
+                session.Record(delta, StepSource.Sensor);
+                return;
+            }
             var accepted = validator.Validate(session.State.todaySteps, delta, elapsed, provider.Source, catchUp);
             session.Record(accepted.Accepted, accepted.Source);
         }

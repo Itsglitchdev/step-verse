@@ -14,6 +14,8 @@ namespace StepVerse
         event Action<bool> ConnectionChanged;
 
         Task SignIn(string handle);
+        Task SignInGuest(GuestIdentity guest);
+        Task<bool> ReserveHandle(string key);
         Task<DataNode> Read(string path);
         Task Update(IReadOnlyDictionary<string, object> changes);
         Task Publish(string path, object value);

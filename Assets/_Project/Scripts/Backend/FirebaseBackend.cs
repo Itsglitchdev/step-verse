@@ -55,11 +55,12 @@ namespace StepVerse
             }
         }
 
-        public async Task SignIn(string handle)
+        public Task SignIn(string handle) => throw new NotSupportedException("Guest credentials required.");
+
+        public async Task SignInGuest(GuestIdentity guest)
         {
-            string canonical = handle.ToLowerInvariant();
-            string email = canonical + "@stepverse.demo";
-            string password = "StepVerse-Demo-" + canonical + "-01";
+            string email = "guest-" + guest.Key + "@touchgrass.demo";
+            string password = guest.Secret;
             FirebaseStartupTrace.Phase("auth: begin");
             auth = Run("get Auth instance", () => FirebaseAuth.GetAuth(app));
             AuthResult result;
@@ -80,6 +81,35 @@ namespace StepVerse
             }
             Uid = Run("read authenticated user", () => result.User.UserId);
             FirebaseStartupTrace.Phase("auth: success");
+        }
+
+        public async Task<bool> ReserveHandle(string key)
+        {
+            string path = "handles/" + key;
+            var current = await Read(path);
+            if (current.Exists) return current.Text == Uid;
+            bool success = false;
+            try
+            {
+                await RunAsync("reserve handle", () => DatabaseRoot().Child(path).RunTransaction(data =>
+                {
+                    if (data.Value != null)
+                    {
+                        success = data.Value.ToString() == Uid;
+                        return TransactionResult.Abort();
+                    }
+                    success = true;
+                    data.Value = Uid;
+                    return TransactionResult.Success(data);
+                }, false));
+                return success;
+            }
+            catch
+            {
+                current = await Read(path);
+                if (current.Exists) return current.Text == Uid;
+                throw;
+            }
         }
 
         private DatabaseReference DatabaseRoot()

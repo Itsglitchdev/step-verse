@@ -16,12 +16,12 @@ namespace StepVerse
             Current = null;
         }
 
-        public static async Task<IBackend> SignIn(string handle, bool useMock = false)
+        public static async Task<IBackend> SignIn(GuestIdentity guest, bool useMock = false)
         {
             if (useMock)
             {
                 var mock = new MockBackend();
-                await mock.SignIn(handle);
+                await mock.SignInGuest(guest);
                 FirebaseStartupTrace.Phase("auth: MOCK selected after displayed startup failure");
                 return Current = mock;
             }
@@ -39,7 +39,7 @@ namespace StepVerse
                 throw new FirebaseStartupException(error);
             }
 
-            await backend.SignIn(handle);
+            await backend.SignInGuest(guest);
             return Current = backend;
         }
 

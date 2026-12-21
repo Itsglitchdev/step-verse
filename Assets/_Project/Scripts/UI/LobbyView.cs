@@ -16,6 +16,7 @@ namespace StepVerse
         [SerializeField] private ChestRevealView chestReveal;
         [SerializeField] private WardrobeView wardrobe;
         [SerializeField] private LeagueHomeView leagueHome;
+        [SerializeField] private StepSettingsView stepSettings;
         [SerializeField] private DebugPanelView debug;
         [SerializeField] private ToastView toasts;
         [SerializeField] private ConnectionChipView connection;
@@ -54,6 +55,7 @@ namespace StepVerse
             chestReveal.Bind(services);
             wardrobe.Bind(services);
             leagueHome.Bind(services, chestReveal, toasts);
+            stepSettings.Bind(services);
             debug.Bind(services, toasts);
             stepRing.Bind(debug);
             if (services.Rules.parkedFeaturesEnabled)
@@ -114,7 +116,7 @@ namespace StepVerse
             var session = services.Session;
             var state = session.State;
             string title = string.IsNullOrEmpty(state.wardrobe.equippedTitle) ? "" : $" · {state.wardrobe.equippedTitle}";
-            stats.text = $"{services.Handle}{title}   /   LV {session.Level}   /   {Number(state.lifetimeXp)} XP\n" +
+            stats.text = $"{HandleFormatter.Rich(services.Handle)}{title}   /   LV {session.Level}   /   {Number(state.lifetimeXp)} XP\n" +
                          $"{session.Ink} Coins      ·      {state.streak.count} day streak";
             var level = session.Rewards.Levels.ForXp(state.lifetimeXp);
             var next = session.Rewards.Levels.Next(state.lifetimeXp);

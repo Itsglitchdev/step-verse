@@ -37,6 +37,7 @@ namespace StepVerse
                     (owner.Session.State.chestClaimedMask & (1 << i)) != 0);
 
             gremlin.SetLook(owner.Session.State.wardrobe, owner.Session.Items, config.worldPulseRate);
+            gremlin.Tint(ProfilePalette.Color(owner.Session.State.profileColor));
             instant |= resuming;
             int next = WorldStage.FromSteps(steps, config.worldStageThresholds);
             if (next == Stage && !instant) return;

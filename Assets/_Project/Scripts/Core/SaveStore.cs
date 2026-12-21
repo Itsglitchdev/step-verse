@@ -7,7 +7,9 @@ namespace StepVerse
     [Serializable]
     public sealed class GameState
     {
-        public bool audioMuted;
+        public bool audioMuted, preferSimulatedSteps, hasSimulatedSteps;
+        public int profileColor;
+        public SavedSensorReading sensorReading = new();
         public int saveVersion;
         public int chestClaimedMask;
         public int chestCoins, chestXp, legacyChestCreditMask, legacyChestCoins;
@@ -50,7 +52,11 @@ namespace StepVerse
     public sealed class PlayerPrefsSaveStore : ISaveStore
     {
         private readonly string key;
-        public PlayerPrefsSaveStore(string handle) => key = "StepVerse.Save." + handle.ToUpperInvariant();
+        public PlayerPrefsSaveStore(string handle, bool legacyUnscoped = false)
+        {
+            string original = "StepVerse.Save." + handle.ToUpperInvariant();
+            key = legacyUnscoped ? original : GuestStore.Scoped(original);
+        }
 
         public GameState Load()
         {

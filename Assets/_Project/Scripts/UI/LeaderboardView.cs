@@ -78,7 +78,7 @@ namespace StepVerse
         {
             string online = social.Presence[uid]["online"].True ? "●" : "○";
             string source = row["source"].Text == "simulated" ? "SIMULATED" : "VERIFIED";
-            return $"{rank}. {online} {row["handle"].Text}  LV {row["level"].Number}  {LobbyView.Number(row["steps"].Number)}  {source}";
+            return $"{rank}. {online} {HandleFormatter.Rich(row["handle"].Text)}  LV {row["level"].Number}  {LobbyView.Number(row["steps"].Number)}  {source}";
         }
     }
 }

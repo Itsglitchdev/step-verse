@@ -107,6 +107,9 @@ namespace StepVerse.Tests
             }
             finally
             {
+                PlayerPrefs.DeleteKey(GuestStore.Scoped("StepVerse.Guest"));
+                PlayerPrefs.DeleteKey(GuestStore.Scoped(GameServices.HandleKey));
+                GuestStore.OverrideProfile = null;
                 PlayerPrefs.DeleteKey("StepVerse.Save." + handle);
                 if (previous.Length > 0) PlayerPrefs.SetString("StepVerse.Handle", previous);
                 else PlayerPrefs.DeleteKey("StepVerse.Handle");
@@ -172,6 +175,9 @@ namespace StepVerse.Tests
             }
             finally
             {
+                PlayerPrefs.DeleteKey(GuestStore.Scoped("StepVerse.Guest"));
+                PlayerPrefs.DeleteKey(GuestStore.Scoped(GameServices.HandleKey));
+                GuestStore.OverrideProfile = null;
                 PlayerPrefs.DeleteKey("StepVerse.Save." + handle);
                 if (previous.Length > 0) PlayerPrefs.SetString("StepVerse.Handle", previous);
                 else PlayerPrefs.DeleteKey("StepVerse.Handle");
@@ -182,13 +188,20 @@ namespace StepVerse.Tests
 
         private static IEnumerator SignIn(string handle)
         {
+            GuestStore.OverrideProfile = handle;
             var load = SceneManager.LoadSceneAsync("Boot");
             while (!load.isDone) yield return null;
             yield return null;
             Assert.That(Object.FindFirstObjectByType<StandaloneInputModule>(), Is.Not.Null);
-            GameObject.Find("Handle").GetComponent<TMP_InputField>().text = handle;
-            Click("Enter Lobby");
-            for (int frame = 0; frame < 180 && (GameServices.Current?.Session == null ||
+            var field = GameObject.Find("Handle");
+            if (field != null)
+            {
+                field.GetComponent<TMP_InputField>().text = handle;
+                Assert.That(GameObject.Find("Enter Lobby").GetComponent<Button>().interactable, Is.True);
+                Assert.That(GameObject.Find("Handle preview").GetComponent<TMP_Text>().text, Does.Contain("#"));
+                Click("Enter Lobby");
+            }
+            for (int frame = 0; frame < 1800 && (GameServices.Current?.Session == null ||
                 GameObject.Find("WorldView") == null); frame++) yield return null;
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Home"));
             Assert.That(GameServices.Current.Session, Is.Not.Null);

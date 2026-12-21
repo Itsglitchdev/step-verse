@@ -93,7 +93,8 @@ namespace StepVerse
             int oldLevel = Level;
             State.todaySteps = after;
             Missions.RecordSteps(State.missionProgress, after - before, clock.Now.Hour);
-            State.source = source;
+            State.hasSimulatedSteps |= source == StepSource.Simulated;
+            State.source = State.hasSimulatedSteps ? StepSource.Simulated : source;
             State.lifetimeSteps += after - before;
             var existingUnlocks = new HashSet<string>(State.unlocks);
             State.lifetimeXp += Rewards.XpFromSteps(after) - Rewards.XpFromSteps(before);
@@ -294,6 +295,7 @@ namespace StepVerse
         {
             State.todaySteps = State.milestoneMask = State.inkSpent = State.bonusInk = State.megaStamps = 0;
             State.source = StepSource.Simulated;
+            State.hasSimulatedSteps = false;
             State.missionProgress = new MissionProgress();
             State.missionClaims = 0;
             State.pivotMissionClaims = 0;

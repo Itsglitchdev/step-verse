@@ -39,8 +39,10 @@ namespace StepVerse
             LookCode.TryParse(entry.look, out var look);
             SetLook(new WardrobeData { equipped = look }, items);
             int color = entry.color;
-            body.color = entry.sim ? new Color32((byte)(color >> 16), (byte)(color >> 8), (byte)color, 255) : Color.white;
+            body.color = entry.sim ? new Color32((byte)(color >> 16), (byte)(color >> 8), (byte)color, 255) : ProfilePalette.Color(color);
         }
+
+        public void Tint(Color color) => body.color = color;
 
         public void SetPose(int stage) => body.sprite = poses[stage];
 

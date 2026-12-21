@@ -29,6 +29,7 @@ namespace StepVerse
         public bool weekResultPending;
         public int lastSeenReadyMask;
         public List<LeagueDay> days = new();
+        public List<string> simulatedDays = new();
         public List<LeagueEntry> lastSeenRows = new();
         public int lastRank, lastSeenRank;
         public long lastSeenSteps;
@@ -50,6 +51,9 @@ namespace StepVerse
         public static GameState Apply(GameState state, int startingTier = 1)
         {
             state ??= new GameState();
+            state.sensorReading ??= new SavedSensorReading();
+            state.sensorReading.counter ??= new SensorBaseline();
+            state.hasSimulatedSteps |= state.todaySteps > 0 && state.source == StepSource.Simulated;
             state.wardrobe ??= new WardrobeData();
             state.wardrobe.owned ??= new List<string>();
             state.wardrobe.equipped ??= new WardrobeLook();
@@ -59,6 +63,7 @@ namespace StepVerse
             state.itemsEquippedToday ??= new List<string>();
             state.league ??= new LeagueData();
             state.league.days ??= new List<LeagueDay>();
+            state.league.simulatedDays ??= new List<string>();
             state.league.lastSeenRows ??= new List<LeagueEntry>();
             if (state.league.tier == 0)
                 state.league.tier = startingTier;

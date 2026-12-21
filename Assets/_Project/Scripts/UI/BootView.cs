@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -10,83 +11,135 @@ namespace StepVerse
     public sealed class BootView : MonoBehaviour
     {
         [SerializeField] private GameServices services;
+        [SerializeField] private UiTheme theme;
         [SerializeField] private TMP_InputField handleInput;
-        [SerializeField] private Button enter;
-        [SerializeField] private TMP_Text status;
-        [SerializeField] private ConnectionChipView connection;
-        private string profile;
-        private bool useMock;
+        [SerializeField] private Button enter, retry;
+        [SerializeField] private GameObject welcome, splash;
+        [SerializeField] private TMP_Text status, preview, enterLabel;
+        [SerializeField] private RectTransform gremlin;
+        [SerializeField] private CanvasGroup fade;
+        [SerializeField] private TMP_Text mockMode;
+        private GuestIdentity guest;
+        private WelcomeFlow flow;
+        private bool busy, valid;
+        private int color;
+        private float bounce;
+        private Vector2 gremlinRest;
+        private string continueLabel;
 
-        private void Awake()
+        private void OnEnable()
         {
-            const string prefix = "-profile=";
-            string[] args = Environment.GetCommandLineArgs();
-            profile = args.FirstOrDefault(arg => arg.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
-            handleInput.text = profile != null ? profile.Substring(prefix.Length) : PlayerPrefs.GetString(GameServices.HandleKey);
-            connection.SetState(Application.isBatchMode || Array.Exists(args, a => a == "-stepverse-mock"), true);
+            handleInput.onValueChanged.AddListener(Validate);
+            handleInput.onSubmit.AddListener(Submit);
             enter.onClick.AddListener(Enter);
+            retry.onClick.AddListener(Enter);
+        }
+
+        private void OnDisable()
+        {
+            handleInput.onValueChanged.RemoveListener(Validate);
+            handleInput.onSubmit.RemoveListener(Submit);
+            enter.onClick.RemoveListener(Enter);
+            retry.onClick.RemoveListener(Enter);
         }
 
         private void Start()
         {
-            if (!FirebaseStartupTrace.AutoLogin)
-                return;
-            Application.runInBackground = true;
-            if (profile == null)
-            {
-                status.text = "Autologin needs -profile=<handle>.";
-                FirebaseStartupTrace.Phase("autologin: missing -profile");
-                return;
-            }
-            FirebaseStartupTrace.Phase($"autologin: Boot invoking Enter lobby; probe={FirebaseStartupTrace.Probe ?? "full"}");
-            enter.onClick.Invoke();
+            ProfilePalette.SetTheme(theme);
+            guest = GuestStore.LoadOrCreate();
+            flow = new WelcomeFlow(guest.Returning);
+            color = guest.Color;
+            gremlinRest = gremlin.anchoredPosition;
+            continueLabel = enterLabel.text;
+            bool mock = Application.isBatchMode && !FirebaseStartupTrace.AutoLogin ||
+                Environment.GetCommandLineArgs().Contains("-stepverse-mock");
+            if (mockMode != null) mockMode.gameObject.SetActive(mock);
+            welcome.SetActive(!guest.Returning);
+            splash.SetActive(guest.Returning);
+            Debug.Log($"STEPVERSE_WELCOME mode={(guest.Returning ? "returning" : "fresh")}");
+            if (guest.Returning) { Enter(); return; }
+            string suggestion = GuestStore.Profile ?? guest.LegacyName;
+            if (!string.IsNullOrEmpty(suggestion) && suggestion.Length < services.Rules.pivot.welcomeMinName)
+                suggestion = "Guest " + suggestion;
+            handleInput.text = suggestion ?? "";
+            Validate(handleInput.text);
+            if (FirebaseStartupTrace.AutoLogin) Enter();
         }
+
+        private void Validate(string value)
+        {
+            if (guest == null || busy) return;
+            flow.Validate();
+            var rules = services.Rules.pivot;
+            var result = NameValidator.Validate(value, rules.welcomeMinName, rules.welcomeMaxName, rules.welcomeBlocked);
+            if (result.Valid && !valid) bounce = theme.FadeSeconds;
+            valid = result.Valid;
+            enter.interactable = valid;
+            if (valid)
+                preview.text = "You'll be " + HandleFormatter.Rich(HandleFormatter.Plain(result.Name,
+                    TagGenerator.Candidates(guest.Key, TagGenerator.Normalize(result.Name), 1).First()));
+            else preview.text = "";
+            status.text = string.IsNullOrEmpty(value) || valid ? "" : result.Message;
+        }
+
+        private void Submit(string _) => Enter();
 
         private async void Enter()
         {
-            string handle = handleInput.text.Trim();
-            if ((handle.Length < 3 && !(profile != null && handle.Length >= 1)) ||
-                !handle.All(c => char.IsLetterOrDigit(c) || c == '_' || c == '-'))
-            {
-                status.text = "Use 3–12 letters, digits, dashes or underscores.";
-                return;
-            }
-
+            if (busy || guest == null || (!guest.Returning && !valid)) return;
+            busy = true;
             enter.interactable = false;
-            status.text = "Signing in...";
+            retry.gameObject.SetActive(false);
+            enterLabel.text = "Signing in...";
+            status.text = "";
+            flow.SignIn();
             try
             {
-                if (FirebaseStartupTrace.Probe == "dependencies")
+                string name = guest.Returning ? guest.Name : handleInput.text.Trim();
+                var signIn = services.SignIn(guest, name, color);
+                if (guest.Returning && await Task.WhenAny(signIn, Task.Delay(TimeSpan.FromSeconds(services.Rules.pivot.welcomeTimeout))) != signIn)
                 {
-                    await FirebaseBackend.Initialize(dependenciesOnly: true);
-                    await FirebaseStartupTrace.CompleteProbe("dependencies");
-                    return;
+                    _ = signIn.ContinueWith(task => { var ignored = task.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
+                    await services.UseOfflineGuest(guest);
                 }
-                await services.SignIn(handle, useMock);
-                if (this == null)
-                    return;
-                if (FirebaseStartupTrace.Probe == "auth")
+                else await signIn;
+                if (this == null) return;
+                preview.text = "You'll be " + HandleFormatter.Rich(guest.Handle);
+                flow.Complete();
+                bounce = theme.FadeSeconds;
+                float start = Time.unscaledTime;
+                while (this != null && Time.unscaledTime - start < theme.FadeSeconds)
                 {
-                    await FirebaseStartupTrace.CompleteProbe("auth");
-                    return;
+                    fade.alpha = 1 - Mathf.Clamp01((Time.unscaledTime - start) / theme.FadeSeconds);
+                    await Task.Yield();
                 }
-                connection.SetState(services.Backend.IsMock, services.Backend.Connected);
-                FirebaseStartupTrace.Phase("Boot: loading Lobby");
-                SceneManager.LoadScene("Home");
+                if (this != null) SceneManager.LoadScene("Home");
             }
             catch (Exception error)
             {
-                if (this == null)
+                if (this == null) return;
+                if (guest.Returning)
+                {
+                    await services.UseOfflineGuest(guest);
+                    SceneManager.LoadScene("Home");
                     return;
-                FirebaseStartupTrace.Failure("Boot sign-in", error);
-                useMock = error is FirebaseStartupException;
-                status.text = useMock
-                    ? error.Message + "\nSelect Enter lobby again to continue in MOCK."
-                    : error.GetBaseException().Message;
-                enter.interactable = true;
-                if (FirebaseStartupTrace.Probe != null)
-                    await FirebaseStartupTrace.CompleteProbe(FirebaseStartupTrace.Probe, 2);
+                }
+                flow.Fail();
+                status.text = error.GetBaseException().Message;
+                FirebaseStartupTrace.Failure("guest sign-in", error);
+                retry.gameObject.SetActive(true);
+                enterLabel.text = continueLabel;
+                busy = false;
+                enter.interactable = valid;
             }
+        }
+
+        private void Update()
+        {
+            bounce = Mathf.Max(0, bounce - Time.unscaledDeltaTime);
+            float height = Mathf.Sin(Time.unscaledTime * services.Rules.pivot.worldPulseRate) * services.Rules.pivot.gremlinBob;
+            if (bounce > 0) height += Mathf.Sin(bounce / theme.FadeSeconds * Mathf.PI) * services.Rules.pivot.gremlinJump;
+            gremlin.anchoredPosition = gremlinRest + Vector2.up * height;
         }
     }
 }
