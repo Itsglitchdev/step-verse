@@ -8,8 +8,9 @@ namespace StepVerse
     [Serializable]
     public sealed class GuestIdentity
     {
-        [SerializeField] private string key, secret, name, tag, uid, legacyName;
+        [SerializeField] private string key, secret, name, tag, uid, legacyName, pendingEmail;
         [SerializeField] private int color;
+        [SerializeField] private bool linked;
         public string Key => key;
         public string Secret => secret;
         public string Name => name;
@@ -17,6 +18,15 @@ namespace StepVerse
         public string Uid => uid;
         public string LegacyName => legacyName;
         public int Color => color;
+        public bool Linked => linked;
+        public string PendingEmail => pendingEmail;
+        public void RememberPendingEmail(string email) => pendingEmail = email;
+
+        public void MarkLinked()
+        {
+            linked = true;
+            pendingEmail = null;
+        }
         public bool Returning => !string.IsNullOrEmpty(uid) && !string.IsNullOrEmpty(tag);
         public string Handle => HandleFormatter.Plain(name, tag);
         public static GuestIdentity Create(string legacy = null) => new GuestIdentity { key = RandomHex(), secret = RandomHex(), legacyName = legacy };

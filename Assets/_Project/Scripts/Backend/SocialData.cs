@@ -53,6 +53,8 @@ namespace StepVerse
             local.unlocks ??= new List<string>();
             local.league = remote.league = LeagueWire.Reconcile(local.league, remote.league);
             MergeChestAndWardrobe(local, remote);
+            int localBest = Math.Max(local.longestStreak, Math.Max(local.streak.count, local.streakAtDayStart.count));
+            local.longestStreak = remote.longestStreak = Math.Max(localBest, remote.streak.count);
             remote.sensorReading = local.sensorReading;
             remote.preferSimulatedSteps = local.preferSimulatedSteps;
             if (local.dayKey == remote.dayKey && (local.hasSimulatedSteps || remote.hasSimulatedSteps))
@@ -99,6 +101,8 @@ namespace StepVerse
             }
 
             remote.audioMuted = local.audioMuted;
+            remote.musicEnabled = local.musicEnabled;
+            remote.vibrationMuted = local.vibrationMuted;
             remote.pendingReveals = local.pendingReveals;
             remote.vault = local.vault;
             if (remote.dayKey == local.dayKey)

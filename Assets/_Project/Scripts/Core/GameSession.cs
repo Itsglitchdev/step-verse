@@ -29,6 +29,7 @@ namespace StepVerse
             Rewards = new RewardEngine(rules);
             Missions = new MissionService(rules);
             State = SaveMigration.Apply(initial ?? save.Load(), rules.pivot?.startingTier ?? 1);
+            State.longestStreak = Math.Max(State.longestStreak, Math.Max(State.streak.count, State.streakAtDayStart.count));
             State.missionProgress ??= new MissionProgress();
             State.missionProgress.colors ??= new List<int>();
             State.unlocks ??= new List<string>();
@@ -116,6 +117,7 @@ namespace StepVerse
                 State.lastGoalDay = State.dayKey;
                 var streak = Rewards.ApplyDay(State.streak, true, State.streak.restTokens > 0);
                 State.streak = streak.State;
+                State.longestStreak = Math.Max(State.longestStreak, State.streak.count);
                 State.bonusInk += streak.BonusInk;
             }
 

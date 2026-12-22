@@ -54,7 +54,7 @@ namespace StepVerse.Editor
             CreateToast();
             CreateMapCard();
             BuildBoot(serviceAsset);
-            EditorSceneManager.SaveScene(boot, BootPath);
+            EditorSceneManager.SaveScene(boot, TouchGrassWelcomePath);
 
             var lobby = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             font = TMP_Settings.defaultFontAsset;
@@ -77,6 +77,8 @@ namespace StepVerse.Editor
             };
             if (parkedEnabled)
                 activeScenes.Add(new EditorBuildSettingsScene(CanvasPath, true));
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(NextStopScene) != null)
+                activeScenes.Insert(0, new EditorBuildSettingsScene(NextStopScene, true));
             EditorBuildSettings.scenes = activeScenes.ToArray();
             AssetDatabase.SaveAssets();
             WriteHierarchy();
@@ -216,6 +218,8 @@ namespace StepVerse.Editor
                 "soloButton", solo, "squadButton", squad, "leaderboardButton", leaderboardButton,
                 "missionsButton", missionsButton, "mode", mode, "squadView", squadView, "leaderboard", leaderboard,
                 "missions", missions, "maps", maps, "collectionButton", collectionButton, "collection", collection);
+            StyleHomeProfile(body, view);
+            PolishHomeControls(body);
         }
 
         private static RectTransform SceneRoot()

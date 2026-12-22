@@ -7,7 +7,7 @@ namespace StepVerse
     [Serializable]
     public sealed class GameState
     {
-        public bool audioMuted, preferSimulatedSteps, hasSimulatedSteps;
+        public bool audioMuted, musicEnabled, vibrationMuted, preferSimulatedSteps, hasSimulatedSteps;
         public int profileColor;
         public SavedSensorReading sensorReading = new();
         public int saveVersion;
@@ -35,6 +35,7 @@ namespace StepVerse
         public MissionProgress missionProgress = new();
         public long lifetimeXp;
         public long lifetimeSteps;
+        public int longestStreak;
         public StreakState streak;
         public StreakState streakAtDayStart;
         public List<string> unlocks = new();

@@ -19,6 +19,7 @@ namespace StepVerse
         [SerializeField] private RectTransform gremlin;
         [SerializeField] private CanvasGroup fade;
         [SerializeField] private TMP_Text mockMode;
+        [SerializeField] private AccountFormView accountForm;
         private GuestIdentity guest;
         private WelcomeFlow flow;
         private bool busy, valid;
@@ -84,6 +85,33 @@ namespace StepVerse
 
         private void Submit(string _) => Enter();
 
+        private void OpenAccount()
+        {
+            if (busy || accountForm == null) return;
+            accountForm.Open(async (email, password) =>
+            {
+                await services.SignInLinkedAccount(email, password);
+                if (this != null) SceneManager.LoadScene("Home");
+                return true;
+            }, "Signed in.", "Sign-in failed. Check your email, password and connection.", onDismissed: ContinueOffline);
+        }
+
+        private async void ContinueOffline()
+        {
+            try
+            {
+                await services.UseOfflineGuest(guest);
+                if (this != null) SceneManager.LoadScene("Home");
+            }
+            catch (Exception error)
+            {
+                if (this == null) return;
+                welcome.SetActive(true);
+                status.text = error.GetBaseException().Message;
+                retry.gameObject.SetActive(true);
+            }
+        }
+
         private async void Enter()
         {
             if (busy || guest == null || (!guest.Returning && !valid)) return;
@@ -118,7 +146,14 @@ namespace StepVerse
             catch (Exception error)
             {
                 if (this == null) return;
-                if (guest.Returning)
+                if (error is LinkedAccountSignInRequired && accountForm != null)
+                {
+                    busy = false;
+                    splash.SetActive(false);
+                    OpenAccount();
+                    return;
+                }
+                                if (guest.Returning)
                 {
                     await services.UseOfflineGuest(guest);
                     SceneManager.LoadScene("Home");

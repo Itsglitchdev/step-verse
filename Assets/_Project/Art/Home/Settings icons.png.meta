@@ -1,0 +1,947 @@
+fileFormatVersion: 2
+guid: 1d00ec92bcb978546be16945aacb2545
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4431938146314717136
+    second: Settings icons_0
+  - first:
+      213: 3021074600156187264
+    second: Settings icons_1
+  - first:
+      213: 2138173311592294189
+    second: Settings icons_2
+  - first:
+      213: -5287013202612884581
+    second: Settings icons_3
+  - first:
+      213: 6785153131162869645
+    second: Settings icons_4
+  - first:
+      213: 8247338491294160536
+    second: Settings icons_5
+  - first:
+      213: -8660812447013115112
+    second: Settings icons_6
+  - first:
+      213: 6031075202650759560
+    second: Settings icons_7
+  - first:
+      213: 257907886556569368
+    second: Settings icons_8
+  - first:
+      213: -6315778659506304708
+    second: Settings icons_9
+  - first:
+      213: -3517048382315709301
+    second: Settings icons_10
+  - first:
+      213: 2006138762531606437
+    second: Settings icons_11
+  - first:
+      213: 9079270660011201417
+    second: Settings icons_12
+  - first:
+      213: -908028712215852625
+    second: Settings icons_13
+  - first:
+      213: 2395289675035638680
+    second: Settings icons_14
+  - first:
+      213: -7896833994563761133
+    second: Settings icons_15
+  - first:
+      213: 6988439691019572942
+    second: Settings icons_16
+  - first:
+      213: 2766819817151228507
+    second: Settings icons_17
+  - first:
+      213: -2931819777596287752
+    second: Settings icons_18
+  - first:
+      213: 6648725609943078190
+    second: Settings icons_19
+  - first:
+      213: 8763133379961560693
+    second: Settings icons_20
+  - first:
+      213: -1511108532507828434
+    second: Settings icons_21
+  - first:
+      213: 7570514850623168441
+    second: Settings icons_22
+  - first:
+      213: 7893740811092862351
+    second: Settings icons_23
+  - first:
+      213: 6798521199847660814
+    second: Settings icons_24
+  - first:
+      213: -3163702484466345924
+    second: Settings icons_25
+  - first:
+      213: 4610896836362012029
+    second: Settings icons_26
+  - first:
+      213: 7422336056398840610
+    second: Settings icons_27
+  - first:
+      213: 4431632560306662950
+    second: Settings icons_28
+  - first:
+      213: -2993401559787360756
+    second: Settings icons_29
+  - first:
+      213: 2966895254970800400
+    second: Settings icons_30
+  - first:
+      213: 2557686457990319270
+    second: Settings icons_31
+  - first:
+      213: 766489311259123890
+    second: Settings icons_32
+  - first:
+      213: 2930197560187275099
+    second: Settings icons_33
+  - first:
+      213: 4256285328884368153
+    second: Settings icons_34
+  - first:
+      213: 579147278423055484
+    second: Settings icons_35
+  - first:
+      213: 3390747967382667779
+    second: Settings icons_36
+  - first:
+      213: -4055627506993541762
+    second: Settings icons_37
+  - first:
+      213: -5742589791549220859
+    second: Settings icons_38
+  - first:
+      213: -2346065535649861244
+    second: Settings icons_39
+  - first:
+      213: -3790904299097675989
+    second: Settings icons_40
+  - first:
+      213: -7460248162778039611
+    second: Settings icons_41
+  - first:
+      213: 2733556898170870179
+    second: Settings icons_42
+  - first:
+      213: 8166247522449568107
+    second: Settings icons_43
+  - first:
+      213: 2362107928841647295
+    second: Settings icons_44
+  - first:
+      213: -6979163406878915761
+    second: Settings icons_45
+  - first:
+      213: 2105358595166246824
+    second: Settings icons_46
+  - first:
+      213: -5339572988066699725
+    second: Settings icons_47
+  - first:
+      213: 8879444891421314886
+    second: Settings icons_48
+  - first:
+      213: 6127257247613491606
+    second: Settings icons_49
+  - first:
+      213: -9070056255420495870
+    second: Settings icons_50
+  - first:
+      213: -1369377001204365729
+    second: Settings icons_51
+  - first:
+      213: -7098303722967327725
+    second: Settings icons_52
+  - first:
+      213: 320636859680195637
+    second: Settings icons_53
+  - first:
+      213: 6188112225878723485
+    second: Settings icons_54
+  - first:
+      213: -341734481720320324
+    second: Settings icons_55
+  - first:
+      213: 4403927786984031665
+    second: Settings icons_56
+  - first:
+      213: 3938753503908106590
+    second: Settings icons_57
+  - first:
+      213: 6190246718829268395
+    second: Settings icons_58
+  - first:
+      213: 3119039765057377374
+    second: Settings icons_59
+  - first:
+      213: -2696083685817316223
+    second: Settings icons_60
+  - first:
+      213: 7825862008575432709
+    second: Settings icons_61
+  - first:
+      213: -538273230993624389
+    second: Settings icons_62
+  - first:
+      213: 5135034571787090549
+    second: Settings icons_63
+  - first:
+      213: -3636949461902323239
+    second: Settings icons_64
+  - first:
+      213: -5531632821516918784
+    second: Settings icons_65
+  - first:
+      213: -7192312818164999777
+    second: Settings icons_66
+  - first:
+      213: -3687562342284314897
+    second: Settings icons_67
+  - first:
+      213: 6234971532952317887
+    second: Settings icons_68
+  - first:
+      213: 8217775054298594990
+    second: Settings icons_69
+  - first:
+      213: -5203571257195863556
+    second: Settings icons_70
+  - first:
+      213: -4141563460243266151
+    second: Settings icons_71
+  - first:
+      213: -2643722147992359070
+    second: Settings icons_72
+  - first:
+      213: 4288165236058654173
+    second: Settings icons_73
+  - first:
+      213: -2761368159509419566
+    second: Settings icons_74
+  - first:
+      213: 7592503948411186287
+    second: Settings icons_75
+  - first:
+      213: -7215443117778099722
+    second: Settings icons_76
+  - first:
+      213: -318973572428509413
+    second: Settings icons_77
+  - first:
+      213: -3369805484260480914
+    second: Settings icons_78
+  - first:
+      213: 8067039571460310641
+    second: Settings icons_79
+  - first:
+      213: 2841610310678264873
+    second: Settings icons_80
+  - first:
+      213: 3466299008046773323
+    second: Settings icons_81
+  - first:
+      213: -7494004816379696690
+    second: Settings icons_82
+  - first:
+      213: -8711164787538603979
+    second: Settings icons_83
+  - first:
+      213: 5375612969261328632
+    second: Settings icons_84
+  - first:
+      213: 8366274092288700731
+    second: Settings icons_85
+  - first:
+      213: 8890262510662381371
+    second: Settings icons_86
+  - first:
+      213: 1657871494536533291
+    second: Settings icons_87
+  - first:
+      213: -8728844655681545499
+    second: Settings icons_88
+  - first:
+      213: 7452782083820678171
+    second: Settings icons_89
+  - first:
+      213: -9117859552780531226
+    second: Settings icons_90
+  - first:
+      213: -2739909331659054310
+    second: Settings icons_91
+  - first:
+      213: 3333422798466006244
+    second: Settings icons_92
+  - first:
+      213: 6283333112229667074
+    second: Settings icons_93
+  - first:
+      213: 4479769213566222637
+    second: Settings icons_94
+  - first:
+      213: 2278863422459280709
+    second: Settings icons_95
+  - first:
+      213: 167268944697986268
+    second: Settings icons_96
+  - first:
+      213: -6673807886786256615
+    second: Settings icons_97
+  - first:
+      213: 5055224800842589997
+    second: Settings icons_98
+  - first:
+      213: 471076353104476212
+    second: Settings icons_99
+  - first:
+      213: 2481134051195842496
+    second: Settings icons_100
+  - first:
+      213: 4330206267862509254
+    second: Settings icons_101
+  - first:
+      213: -8765424769529270054
+    second: Settings icons_102
+  - first:
+      213: -285912035381738705
+    second: Settings icons_103
+  - first:
+      213: 5504453734441836726
+    second: Settings icons_104
+  - first:
+      213: 6630789490749269129
+    second: Settings icons_105
+  - first:
+      213: -4911764427051381610
+    second: Settings icons_106
+  - first:
+      213: 8733720333205417783
+    second: Settings icons_107
+  - first:
+      213: 1458410363999542811
+    second: Settings icons_108
+  - first:
+      213: -3845349872557477405
+    second: Settings icons_109
+  - first:
+      213: 4760112498203364676
+    second: Settings icons_110
+  - first:
+      213: 1214905901422189927
+    second: Settings icons_111
+  - first:
+      213: -6589333704195867720
+    second: Settings icons_112
+  - first:
+      213: -7339658312353113654
+    second: Settings icons_113
+  - first:
+      213: 8080989131956818408
+    second: Settings icons_114
+  - first:
+      213: 97833876094799013
+    second: Settings icons_115
+  - first:
+      213: -4774887850657790232
+    second: Settings icons_116
+  - first:
+      213: 5697765946069476108
+    second: Settings icons_117
+  - first:
+      213: 4957516737909079611
+    second: Settings icons_118
+  - first:
+      213: 7048259382994792247
+    second: Settings icons_119
+  - first:
+      213: 1805730588629059696
+    second: Settings icons_120
+  - first:
+      213: 4178246586573752256
+    second: Settings icons_121
+  - first:
+      213: 1317470717849082383
+    second: Settings icons_122
+  - first:
+      213: 8695563087429997016
+    second: Settings icons_123
+  - first:
+      213: -8650059237679662353
+    second: Settings icons_124
+  - first:
+      213: 3922674751297917051
+    second: Settings icons_125
+  - first:
+      213: 2187668915619982936
+    second: Settings icons_126
+  - first:
+      213: -2180220115223560114
+    second: Settings icons_127
+  - first:
+      213: -1921648081065494297
+    second: Settings icons_128
+  - first:
+      213: -2996973104734187622
+    second: Settings icons_129
+  - first:
+      213: 8296467123724165941
+    second: Settings icons_130
+  - first:
+      213: 3340980916964100159
+    second: Settings icons_131
+  - first:
+      213: -2529794887336936515
+    second: Settings icons_132
+  - first:
+      213: 4151023713934242812
+    second: Settings icons_133
+  - first:
+      213: 6211793123435975141
+    second: Settings icons_134
+  - first:
+      213: -6953637204842474495
+    second: Settings icons_135
+  - first:
+      213: 214686746667778569
+    second: Settings icons_136
+  - first:
+      213: -9184102871004675847
+    second: Settings icons_137
+  - first:
+      213: 3919217281547933246
+    second: Settings icons_138
+  - first:
+      213: 1240068503326493092
+    second: Settings icons_139
+  - first:
+      213: -4336000599903981488
+    second: Settings icons_140
+  - first:
+      213: -9187993134923159516
+    second: Settings icons_141
+  - first:
+      213: 3712809960650726025
+    second: Settings icons_142
+  - first:
+      213: 53192290962133299
+    second: Settings icons_143
+  - first:
+      213: -1239640171744352650
+    second: Settings icons_144
+  - first:
+      213: 52048358147224876
+    second: Settings icons_145
+  - first:
+      213: -3172958588244955478
+    second: Settings icons_146
+  - first:
+      213: 4799376183862106553
+    second: Settings icons_147
+  - first:
+      213: -4683836840632500451
+    second: Settings icons_148
+  - first:
+      213: -5915589585926678971
+    second: Settings icons_149
+  - first:
+      213: -2170470092811299214
+    second: Settings icons_150
+  - first:
+      213: 1730108536014532411
+    second: Settings icons_151
+  - first:
+      213: -5197949847421356747
+    second: Settings icons_152
+  - first:
+      213: 483823823479761826
+    second: Settings icons_153
+  - first:
+      213: 8784976777432277382
+    second: Settings icons_154
+  - first:
+      213: -1209814637846789858
+    second: Settings icons_155
+  - first:
+      213: -6004895410089737878
+    second: Settings icons_156
+  - first:
+      213: -1116949431930210690
+    second: Settings icons_157
+  - first:
+      213: 8298124101734687790
+    second: Settings icons_158
+  - first:
+      213: -2954690735112264692
+    second: Settings icons_159
+  - first:
+      213: 9140379566960727416
+    second: Settings icons_160
+  - first:
+      213: 6703400740885859480
+    second: Settings icons_161
+  - first:
+      213: -7838685821694740765
+    second: Settings icons_162
+  - first:
+      213: 8430549259469812217
+    second: Settings icons_163
+  - first:
+      213: -8145684621045482591
+    second: Settings icons_164
+  - first:
+      213: 1700593506654286676
+    second: Settings icons_165
+  - first:
+      213: -2907586562641160239
+    second: Settings icons_166
+  - first:
+      213: -8797723590483485129
+    second: Settings icons_167
+  - first:
+      213: 6178486914467805548
+    second: Settings icons_168
+  - first:
+      213: -2428099579323139543
+    second: Settings icons_169
+  - first:
+      213: -1410920231158747443
+    second: Settings icons_170
+  - first:
+      213: -2455453654559497282
+    second: Settings icons_171
+  - first:
+      213: -4624003206138793110
+    second: Settings icons_172
+  - first:
+      213: -8682131013720664373
+    second: Settings icons_173
+  - first:
+      213: 8936921536718158492
+    second: Settings icons_174
+  - first:
+      213: -8898325333558643975
+    second: Settings icons_175
+  - first:
+      213: -6896612658623971581
+    second: Settings icons_176
+  - first:
+      213: -4201868160826808084
+    second: Settings icons_177
+  - first:
+      213: 4227511005418190240
+    second: Settings icons_178
+  - first:
+      213: 3162422141851802695
+    second: Settings icons_179
+  - first:
+      213: -9070019459696160982
+    second: Settings icons_180
+  - first:
+      213: -3775468046809044571
+    second: Settings icons_181
+  - first:
+      213: -3047879740516165107
+    second: Settings icons_182
+  - first:
+      213: 498936907311164680
+    second: Settings icons_183
+  - first:
+      213: -8163212951107325429
+    second: Settings icons_184
+  - first:
+      213: -7957057413738598439
+    second: Settings icons_185
+  - first:
+      213: 1282705147427455470
+    second: Settings icons_186
+  - first:
+      213: 8601940421493635864
+    second: Settings icons_187
+  - first:
+      213: -3641660334990729704
+    second: Settings icons_188
+  - first:
+      213: -7982705327403538833
+    second: Settings icons_189
+  - first:
+      213: 3072240289284062356
+    second: Settings icons_190
+  - first:
+      213: -2210939879309690815
+    second: Settings icons_191
+  - first:
+      213: 8004055190817348417
+    second: Settings icons_192
+  - first:
+      213: 4665111889869361747
+    second: Settings icons_193
+  - first:
+      213: -307138421705820647
+    second: Settings icons_194
+  - first:
+      213: 9075192325082336500
+    second: Settings icons_195
+  - first:
+      213: 5568777473700936990
+    second: Settings icons_196
+  - first:
+      213: -4525557389994842854
+    second: Settings icons_197
+  - first:
+      213: 677017154678533127
+    second: Settings icons_198
+  - first:
+      213: 2302222813017838079
+    second: Settings icons_199
+  - first:
+      213: -3366817847740862634
+    second: Settings icons_200
+  - first:
+      213: -7169247484774052794
+    second: Settings icons_201
+  - first:
+      213: 6241731422616874585
+    second: Settings icons_202
+  - first:
+      213: 8436164548486003119
+    second: Settings icons_203
+  - first:
+      213: 6361091590485992326
+    second: Settings icons_204
+  - first:
+      213: 8401131359450096109
+    second: Settings icons_205
+  - first:
+      213: -9072590349440939583
+    second: Settings icons_206
+  - first:
+      213: -5721970449789118694
+    second: Settings icons_207
+  - first:
+      213: 4821211707827524370
+    second: Settings icons_208
+  - first:
+      213: 2108489659221591080
+    second: Settings icons_209
+  - first:
+      213: -3505647554606121361
+    second: Settings icons_210
+  - first:
+      213: -2729752128880613597
+    second: Settings icons_211
+  - first:
+      213: -310837316160117908
+    second: Settings icons_212
+  - first:
+      213: 190765243561636452
+    second: Settings icons_213
+  - first:
+      213: -8130844719041146378
+    second: Settings icons_214
+  - first:
+      213: -52425547110257928
+    second: Settings icons_215
+  - first:
+      213: 6449026524023494833
+    second: Settings icons_216
+  - first:
+      213: 2697276142086744943
+    second: Settings icons_217
+  - first:
+      213: 6268619079975903450
+    second: Settings icons_218
+  - first:
+      213: -9052775866564763879
+    second: Settings icons_219
+  - first:
+      213: -2607656252327790141
+    second: Settings icons_220
+  - first:
+      213: -6003571112385024964
+    second: Settings icons_221
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Flame
+      rect:
+        serializedVersion: 2
+        x: 60.160004
+        y: 572.16003
+        width: 391.68
+        height: 391.68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d8b2fb9c94573c34195679b5b8298484
+      internalID: -2055905994
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Coins
+      rect:
+        serializedVersion: 2
+        x: 572.16003
+        y: 572.16003
+        width: 391.68
+        height: 391.68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ada973304c5c89544b6caa7c722ad80f
+      internalID: 1287661637
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Gear
+      rect:
+        serializedVersion: 2
+        x: 1084.16
+        y: 572.16003
+        width: 391.68
+        height: 391.68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2acc4402adaf0e64f84750efa6963f59
+      internalID: -246125623
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sound
+      rect:
+        serializedVersion: 2
+        x: 60.160004
+        y: 60.160004
+        width: 391.68
+        height: 391.68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8db0364636627114ab747063bf760157
+      internalID: -73184038
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Music
+      rect:
+        serializedVersion: 2
+        x: 572.16003
+        y: 60.160004
+        width: 391.68
+        height: 391.68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: af76bac9e7a815c4f8f180d36ebc0d7c
+      internalID: -94375471
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Vibration
+      rect:
+        serializedVersion: 2
+        x: 1084.16
+        y: 60.160004
+        width: 391.68
+        height: 391.68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 04fe5637034303a4998f5a27dc27db58
+      internalID: 304164952
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 68dffb76d3d98d244aade17d1fda3fd6
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Coins: 1287661637
+      Flame: -2055905994
+      Gear: -246125623
+      Music: -94375471
+      Sound: -73184038
+      Vibration: 304164952
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

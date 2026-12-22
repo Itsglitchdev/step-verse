@@ -83,6 +83,7 @@ namespace StepVerse
             {
                 opened = true;
                 services.Audio.PlayChestOpen();
+                if (Application.isMobilePlatform && !services.Session.State.vibrationMuted) Handheld.Vibrate();
             }
             chest.sprite = opened ? openSprite : closedSprite;
             chest.rectTransform.localRotation = Quaternion.Euler(0, 0,

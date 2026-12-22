@@ -23,10 +23,14 @@ namespace StepVerse.Editor
             font = TMP_Settings.defaultFontAsset;
             ImportWoodlandSprite("Cabin");
             ImportWoodlandSprite("Woodland");
+            ImportHomeIllustrations();
 
             var home = EditorSceneManager.OpenScene(HomePath);
             var lobby = home.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<LobbyView>(true)).Single();
-            StyleWoodlandHome((RectTransform)lobby.transform.Find("Home content"));
+            var body = (RectTransform)lobby.transform.Find("Home content");
+            StyleWoodlandHome(body);
+            StyleHomeProfile(body, lobby);
+            PolishHomeControls(body);
             if (!EditorSceneManager.SaveScene(home)) throw new InvalidOperationException("Could not save Home.");
             AssetDatabase.SaveAssets();
             Debug.Log("STEPVERSE_WOODLAND_SCENES_SAVED");
@@ -43,14 +47,22 @@ namespace StepVerse.Editor
             importer.SaveAndReimport();
         }
 
+        private static void ImportHomeIllustrations()
+        {
+            foreach (var name in new[] { "Step medallion", "Closed trail chest", "Open trail chest" })
+                if (WoodlandSprite(name) == null) ImportWoodlandSprite(name);
+        }
+
         private static Sprite WoodlandSprite(string name) =>
             AssetDatabase.LoadAssetAtPath<Sprite>(WoodlandArt + name + ".png");
 
         private static void StyleWoodlandHome(RectTransform body)
         {
-            var cabin = WoodlandSprite("Cabin");
+            ImportHomeIllustrations();
+            var cabin = WelcomeSprite("Cabin");
+            var paper = WelcomeSprite("Name parchment");
             var woodland = WoodlandSprite("Woodland");
-            if (cabin == null || woodland == null)
+            if (cabin == null || woodland == null || paper == null)
                 throw new InvalidOperationException("The Home artwork must be imported as sprites.");
 
             var world = body.Find("WorldView");
@@ -62,32 +74,34 @@ namespace StepVerse.Editor
                 var layer = world.Find("Stage " + i + " " + StageNames[i]).GetComponent<Image>();
                 layer.sprite = i < 3 ? cabin : woodland;
                 layer.color = light[i];
+                var cover = layer.GetComponent<AspectRatioFitter>() ?? layer.gameObject.AddComponent<AspectRatioFitter>();
+                cover.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                cover.aspectRatio = layer.sprite.rect.width / layer.sprite.rect.height;
                 layer.raycastTarget = false;
                 if (i == 3) Place(layer.transform.Find("Growing grass"), .15f, .23f, .60f, .35f);
             }
-            Place(world.Find("GremlinView"), .10f, .25f, .56f, .54f);
+            var actor = world.Find("GremlinView");
+            Place(actor, .10f, .25f, .56f, .54f);
+            var restingPose = WelcomeSprite("Gremlin");
+            actor.Find("Base body").GetComponent<Image>().sprite = restingPose;
+            Bind(actor.GetComponent<GremlinView>(), "bareRestingPose", restingPose);
 
             var top = body.Find("Top bar");
             Place(top, .035f, .88f, .965f, .985f);
-            var header = PaperPlate(top, "Home title", 0, .51f, .44f, 1, HomePaper);
-            header.text = "Home";
-            header.fontSize = 49;
-            var stats = top.Find("Stats").GetComponent<TMP_Text>();
-            Place(stats.transform, .025f, .04f, .865f, .50f);
-            stats.color = HomeInk;
-            stats.enableAutoSizing = true;
-            stats.fontSizeMin = 19;
-            stats.fontSizeMax = 29;
-            PaperBacking(top, "Profile parchment", 0, 0, .89f, .52f, HomePaper);
-            Place(top.Find("Streak flame"), .46f, .57f, .55f, .94f);
-            Place(top.Find("XP track"), .025f, .02f, .85f, .05f);
-            top.Find("XP track/XP fill").GetComponent<Image>().color = HomeMoss;
+            var gear = top.Find("Settings gear").GetComponent<Button>();
+            IllustratedPaper(gear.image, paper);
+            Place(gear.transform, .775f, .52f, 1, 1);
+            var gearLabel = gear.GetComponentInChildren<TMP_Text>(true);
+            gearLabel.text = "Settings";
+            gearLabel.fontSize = 31;
+            gearLabel.color = HomeInk;
+
 
             var goal = body.Find("Step goal");
-            Place(goal, .20f, .535f, .80f, .875f);
+            Place(goal, .19f, .536f, .81f, .872f);
             var track = goal.Find("Ring track").GetComponent<Image>();
-            track.color = Hex(0xBDA773);
-            goal.Find("Ring track/Step progress").GetComponent<Image>().color = HomeMoss;
+            track.color = Hex(0xB89858);
+            goal.Find("Ring track/Step progress").GetComponent<Image>().color = Hex(0x426521);
             var disk = goal.Find("Parchment disk");
             if (disk == null)
             {
@@ -96,21 +110,26 @@ namespace StepVerse.Editor
                 fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
                 fitter.aspectRatio = 1;
             }
-            disk.GetComponent<Image>().sprite = HomeDisk();
+            var medallion = disk.GetComponent<Image>();
+            medallion.sprite = WoodlandSprite("Step medallion");
+            medallion.color = Color.white;
+            medallion.preserveAspect = true;
             disk.SetAsFirstSibling();
             var steps = goal.Find("Step total").GetComponent<TMP_Text>();
             steps.color = HomeInk;
-            steps.fontSize = 66;
+            steps.fontSize = 74;
             steps.fontStyle = FontStyles.Bold;
             Place(steps.transform, .10f, .27f, .90f, .72f);
             var hint = goal.Find("Debug hint").GetComponent<TMP_Text>();
             hint.color = HomeInk;
-            Place(hint.transform, .14f, .23f, .86f, .33f);
+            Place(hint.transform, .14f, .19f, .86f, .29f);
 
             var stage = body.Find("Stage banner").GetComponent<TMP_Text>();
             Place(stage.transform, .10f, .217f, .90f, .262f);
             stage.color = HomeInk;
             var backing = PaperBacking(body, "Stage parchment", .08f, .217f, .92f, .262f, HomePaper);
+            IllustratedPaper(backing, paper);
+            stage.fontStyle = FontStyles.Bold;
             backing.transform.SetSiblingIndex(stage.transform.GetSiblingIndex() - 1);
 
             var source = body.Find("Step source");
@@ -123,59 +142,128 @@ namespace StepVerse.Editor
             Place(chests, .045f, .09f, .955f, .207f);
             foreach (Transform chest in chests)
             {
-                Round(chest.GetComponent<Image>(), HomePaper);
-                chest.Find("Reward").GetComponent<TMP_Text>().color = HomeInk;
-                chest.Find("Status").GetComponent<TMP_Text>().color = HomeInk;
-                chest.Find("Progress fill").GetComponent<Image>().color = HomeMoss;
+                var card = chest.GetComponent<Image>();
+                var slot = chest.GetComponent<ChestSlotView>();
+                var icon = chest.Find("Chest icon").GetComponent<Image>();
+                var reward = chest.Find("Reward").GetComponent<TMP_Text>();
+                var status = chest.Find("Status").GetComponent<TMP_Text>();
+                var progress = chest.Find("Progress fill").GetComponent<Image>();
+                IllustratedPaper(card, paper);
+                var closed = WoodlandSprite("Closed trail chest");
+                Bind(slot, "closed", closed, "opened", WoodlandSprite("Open trail chest"));
+                icon.sprite = closed;
+                Place(icon.transform, .18f, .50f, .82f, .98f);
+                reward.color = status.color = HomeInk;
+                progress.color = HomeMoss;
+                foreach (var item in new UnityEngine.Object[] { card, slot, icon, icon.rectTransform, reward, status, progress })
+                    if (PrefabUtility.IsPartOfPrefabInstance(item))
+                        PrefabUtility.RecordPrefabInstancePropertyModifications(item);
             }
 
             var nav = body.Find("Bottom navigation");
             Place(nav, .045f, .018f, .955f, .079f);
+            IllustratedPaper(PaperBacking(nav, "Navigation parchment", -.015f, -.11f, 1.015f, 1.11f, HomePaper), paper);
             (string name, float x)[] tabs = { ("Home", 0), ("Missions", .20f), ("Wardrobe", .40f), ("League", .60f), ("Vault", .80f) };
             foreach (var (name, x) in tabs)
             {
                 var button = nav.Find(name).GetComponent<Button>();
                 bool isHome = name == "Home";
-                Place(button.transform, x, 0, x + .195f, 1);
-                Round(button.image, isHome ? HomeMoss : HomePaper);
+                Place(button.transform, x + .01f, .08f, x + .187f, .92f);
+                Round(button.image, isHome ? Hex(0x426521) : Hex(0xFFF0D0));
                 var label = button.GetComponentInChildren<TMP_Text>();
                 label.color = isHome ? HomePaper : HomeInk;
                 label.fontStyle = FontStyles.Bold;
             }
         }
 
-        private static Sprite HomeDisk()
+        private static void StyleHomeProfile(RectTransform body, LobbyView lobby)
         {
-            const string path = WoodlandArt + "Goal disk.png";
-            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
-            if (sprite != null) return sprite;
-            const int size = 256;
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            var pixels = new Color32[size * size];
-            float radius = (size - 2) / 2f;
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float distance = Vector2.Distance(new Vector2(x, y), new Vector2(radius, radius));
-                    pixels[y * size + x] = new Color(1, 1, 1, Mathf.Clamp01(radius - distance));
-                }
-            texture.SetPixels32(pixels);
-            texture.Apply();
-            System.IO.File.WriteAllBytes(path, texture.EncodeToPNG());
-            UnityEngine.Object.DestroyImmediate(texture);
-            ImportWoodlandSprite("Goal disk");
-            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            var paper = WelcomeSprite("Name parchment");
+            var top = body.Find("Top bar");
+            Place(top, .035f, .91f, .965f, .988f);
+            foreach (var name in new[] { "Home title", "Home title backing", "Profile parchment" })
+            {
+                var obsolete = top.Find(name);
+                if (obsolete != null) UnityEngine.Object.DestroyImmediate(obsolete.gameObject);
+            }
+
+            var gear = top.Find("Settings gear").GetComponent<Button>();
+            Place(gear.transform, .77f, .12f, 1, .88f);
+            Place(top.Find("Connection indicators"), .73f, -.42f, 1, .02f);
+
+            var avatar = top.Find("Open profile")?.GetComponent<Button>() ??
+                Button(top, "Open profile", "Profile", 0, .05f, .19f, .95f);
+            IllustratedPaper(avatar.image, paper);
+            var avatarLabel = avatar.GetComponentInChildren<TMP_Text>(true);
+            Place(avatarLabel.transform, .03f, .024f, .97f, .27f);
+            avatarLabel.color = HomeInk;
+            avatarLabel.fontStyle = FontStyles.Bold;
+            avatarLabel.fontSize = 24;
+            var portrait = avatar.transform.Find("Gremlin portrait")?.GetComponent<Image>() ??
+                Image(avatar.transform, "Gremlin portrait", .12f, .24f, .88f, .94f, Color.white);
+            portrait.sprite = WelcomeSprite("Gremlin");
+            portrait.preserveAspect = true;
+
+            var streakPlate = PaperBacking(top, "Streak chip", .205f, .15f, .455f, .85f, HomePaper);
+            IllustratedPaper(streakPlate, paper);
+            var fire = top.Find("Streak flame");
+            Place(fire, .218f, .29f, .296f, .73f);
+            var streak = top.Find("Streak count")?.GetComponent<TMP_Text>() ??
+                Text(top, "Streak count", "0 days", 31, .30f, .17f, .45f, .83f, HomeInk);
+            streak.fontStyle = FontStyles.Bold;
+
+            var coinPlate = PaperBacking(top, "Coins chip", .471f, .15f, .754f, .85f, HomePaper);
+            IllustratedPaper(coinPlate, paper);
+            var coins = top.Find("Coin counter")?.GetComponent<TMP_Text>() ??
+                Text(top, "Coin counter", "0 Coins", 34, .486f, .18f, .74f, .82f, HomeInk);
+            coins.fontStyle = FontStyles.Bold;
+            coins.enableAutoSizing = true;
+            coins.fontSizeMin = 19;
+            coins.fontSizeMax = 34;
+
+            var profile = body.Find("Player profile") as RectTransform;
+            if (profile == null)
+            {
+                var identity = top.Find("Stats").GetComponent<TMP_Text>();
+                var xpTrack = top.Find("XP track");
+                var shade = Image(body, "Player profile", 0, 0, 1, 1, new Color(.12f, .09f, .04f, .82f));
+                shade.raycastTarget = true;
+                profile = shade.rectTransform;
+                var card = Image(profile, "Profile card", .065f, .19f, .935f, .81f, Color.white);
+                IllustratedPaper(card, paper);
+                Text(card.transform, "Profile heading", "Profile", 76, .05f, .84f, .95f, .96f, HomeInk).fontStyle = FontStyles.Bold;
+                var playerArt = Image(card.transform, "Profile portrait", .32f, .68f, .68f, .86f, Color.white);
+                playerArt.sprite = WelcomeSprite("Gremlin");
+                playerArt.preserveAspect = true;
+                identity.transform.SetParent(card.transform, false);
+                Place(identity.transform, .09f, .55f, .91f, .685f);
+                identity.alignment = TextAlignmentOptions.Center;
+                identity.color = HomeInk;
+                identity.fontSizeMin = 29;
+                identity.fontSizeMax = 47;
+                identity.fontStyle = FontStyles.Bold;
+                xpTrack.SetParent(card.transform, false);
+                Place(xpTrack, .17f, .53f, .83f, .546f);
+                xpTrack.Find("XP fill").GetComponent<Image>().color = HomeMoss;
+                Text(card.transform, "Progress stats", "", 39, .14f, .19f, .86f, .51f, HomeInk,
+                    TextAlignmentOptions.MidlineLeft).lineSpacing = 12;
+                var close = Button(card.transform, "Close profile", "Close", .25f, .08f, .75f, .17f);
+                Round(close.image, HomeMoss);
+                profile.gameObject.SetActive(false);
+            }
+            profile.SetAsLastSibling();
+            var panel = profile.Find("Profile card");
+            Bind(lobby, "profile", profile.gameObject, "profileOpen", avatar,
+                "profileClose", panel.Find("Close profile").GetComponent<Button>(), "coinCounter", coins,
+                "streakCounter", streak, "profileDetails", panel.Find("Progress stats").GetComponent<TMP_Text>());
         }
 
-        private static TMP_Text PaperPlate(Transform parent, string name, float x0, float y0, float x1, float y1, Color paper)
+
+        private static void IllustratedPaper(Image image, Sprite paper)
         {
-            var plate = parent.Find(name);
-            if (plate != null) return plate.GetComponent<TMP_Text>();
-            var face = Image(parent, name + " backing", x0, y0, x1, y1, paper);
-            Round(face, paper);
-            var label = Text(parent, name, "", 32, x0, y0, x1, y1, HomeInk);
-            label.fontStyle = FontStyles.Bold;
-            return label;
+            image.sprite = paper;
+            image.type = UnityEngine.UI.Image.Type.Simple;
+            image.color = Color.white;
         }
 
         private static Image PaperBacking(Transform parent, string name, float x0, float y0, float x1, float y1, Color color)

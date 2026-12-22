@@ -75,6 +75,27 @@ namespace StepVerse
             Debug.Log($"STEPVERSE_WELCOME signedIn uid={backend.Uid} handle={Handle}");
         }
 
+        internal async Task SignInLinkedAccount(string email, string password)
+        {
+            var backend = await BackendSession.SignInAccount(email, password);
+            var profile = await backend.Read($"users/{backend.Uid}/profile");
+            string name = profile["name"].Text;
+            string tag = profile["tag"].Text;
+            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(tag))
+                throw new InvalidOperationException("This account has no StepVerse profile.");
+
+            var remembered = GuestStore.LoadOrCreate();
+            var guest = remembered.Uid == backend.Uid ? remembered : GuestIdentity.Create();
+            guest.Claim(name, tag, backend.Uid, (int)profile["color"].Number);
+            guest.MarkLinked();
+            GuestStore.Save(guest);
+            Guest = guest;
+            Backend = backend;
+            Handle = guest.Handle;
+            PlayerPrefs.SetString(GuestStore.Scoped(HandleKey), name);
+            PlayerPrefs.Save();
+        }
+
         public async Task UseOfflineGuest(GuestIdentity guest)
         {
             Guest = guest;

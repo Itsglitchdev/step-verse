@@ -3,6 +3,7 @@
   "references": [
     "StepVerse.Runtime",
     "Unity.TextMeshPro",
+    "Unity.2D.Sprite.Editor",
     "UnityEngine.UI",
     "Unity.RenderPipelines.Universal.Runtime"
   ],

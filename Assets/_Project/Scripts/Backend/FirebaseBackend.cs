@@ -59,10 +59,17 @@ namespace StepVerse
 
         public async Task SignInGuest(GuestIdentity guest)
         {
-            string email = "guest-" + guest.Key + "@touchgrass.demo";
+            string email = GuestEmail(guest);
             string password = guest.Secret;
             FirebaseStartupTrace.Phase("auth: begin");
             auth = Run("get Auth instance", () => FirebaseAuth.GetAuth(app));
+            if (guest.Linked)
+            {
+                if (auth.CurrentUser?.UserId != guest.Uid)
+                    throw new LinkedAccountSignInRequired();
+                Uid = guest.Uid;
+                return;
+            }
             AuthResult result;
             try
             {
@@ -70,6 +77,15 @@ namespace StepVerse
             }
             catch (Exception)
             {
+                if (guest.Returning)
+                {
+                    if (string.IsNullOrEmpty(guest.PendingEmail)) throw;
+                    result = await RunAsync("resume pending email link", () =>
+                        auth.SignInWithEmailAndPasswordAsync(guest.PendingEmail, password));
+                    Uid = result.User.UserId;
+                    if (Uid != guest.Uid) throw new LinkedAccountSignInRequired();
+                    return;
+                }
                 try
                 {
                     result = await RunAsync("create demo account", () => auth.CreateUserWithEmailAndPasswordAsync(email, password));
@@ -82,6 +98,40 @@ namespace StepVerse
             Uid = Run("read authenticated user", () => result.User.UserId);
             FirebaseStartupTrace.Phase("auth: success");
         }
+
+        public async Task<bool> LinkGuestAccount(GuestIdentity guest, string email, string password)
+        {
+            var user = Run("get current user", () => auth?.CurrentUser);
+            if (user == null || user.UserId != guest.Uid)
+                throw new InvalidOperationException("Sign in to this guest account before linking it.");
+
+            await RunAsync("refresh guest account", () => user.ReloadAsync());
+            bool verified = user.IsEmailVerified && string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase);
+            using var credential = EmailAuthProvider.GetCredential(user.Email, guest.Secret);
+            await RunAsync("reauthenticate guest", () => user.ReauthenticateAsync(credential));
+            if (!verified)
+            {
+                await RunAsync("verify account email", () => user.SendEmailVerificationBeforeUpdatingEmailAsync(email));
+                guest.RememberPendingEmail(email);
+                GuestStore.Save(guest);
+                return false;
+            }
+
+            await RunAsync("set linked account password", () => user.UpdatePasswordAsync(password));
+            guest.MarkLinked();
+            GuestStore.Save(guest);
+            return true;
+        }
+
+        public async Task SignInAccount(string email, string password)
+        {
+            auth ??= Run("get Auth instance", () => FirebaseAuth.GetAuth(app));
+            var result = await RunAsync("sign in to linked account", () => auth.SignInWithEmailAndPasswordAsync(email, password));
+            Uid = result.User.UserId;
+        }
+
+        private static string GuestEmail(GuestIdentity guest) => "guest-" + guest.Key + "@touchgrass.demo";
+
 
         public async Task<bool> ReserveHandle(string key)
         {

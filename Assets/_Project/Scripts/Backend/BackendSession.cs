@@ -4,6 +4,8 @@ using UnityEngine;
 
 namespace StepVerse
 {
+    internal sealed class LinkedAccountSignInRequired : InvalidOperationException { }
+
     internal static class BackendSession
     {
         private static Task<IBackend> initialization;
@@ -41,6 +43,19 @@ namespace StepVerse
 
             await backend.SignInGuest(guest);
             return Current = backend;
+        }
+
+        public static async Task<FirebaseBackend> SignInAccount(string email, string password)
+        {
+            initialization ??= SelectBackend();
+            IBackend backend;
+            try { backend = await initialization; }
+            catch { initialization = null; throw; }
+            if (backend is not FirebaseBackend firebase)
+                throw new InvalidOperationException("Account sign-in requires an online Firebase session.");
+            await firebase.SignInAccount(email, password);
+            Current = firebase;
+            return firebase;
         }
 
         private static async Task<IBackend> SelectBackend()

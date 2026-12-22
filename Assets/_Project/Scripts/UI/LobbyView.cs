@@ -10,6 +10,9 @@ namespace StepVerse
         [SerializeField] private GameObject content;
         [SerializeField] private TMP_Text loading;
         [SerializeField] private TMP_Text stats;
+        [SerializeField] private TMP_Text coinCounter, streakCounter, profileDetails;
+        [SerializeField] private GameObject profile;
+        [SerializeField] private Button profileOpen, profileClose;
         [SerializeField] private RectTransform xpFill;
         [SerializeField] private StepRingView stepRing;
         [SerializeField] private WorldStageController world;
@@ -71,6 +74,11 @@ namespace StepVerse
 
             collectionButton.onClick.AddListener(() => collection.Open(services));
             mode.text = services.SquadMode ? "Squad" : "Solo";
+            if (profileOpen != null)
+            {
+                profileOpen.onClick.AddListener(OpenProfile);
+                profileClose.onClick.AddListener(() => profile.SetActive(false));
+            }
             services.Session.Events.LevelUp += LevelUp;
             services.Session.Events.StreakUnlocked += StreakUnlocked;
             services.Session.Events.StepsChanged += Refresh;
@@ -113,18 +121,40 @@ namespace StepVerse
 
         private void Refresh(int steps, StepSource source)
         {
+            RefreshProfile();
+            stepRing.SetProgress(steps, services.Rules);
+            world.Refresh(steps);
+            leagueHome.TryChests();
+        }
+
+        private void OpenProfile()
+        {
+            services.Audio?.PlayTap();
+            RefreshProfile();
+            profile.SetActive(true);
+        }
+
+
+        private void RefreshProfile()
+        {
             var session = services.Session;
             var state = session.State;
             string title = string.IsNullOrEmpty(state.wardrobe.equippedTitle) ? "" : $" · {state.wardrobe.equippedTitle}";
-            stats.text = $"{HandleFormatter.Rich(services.Handle)}{title}   /   LV {session.Level}   /   {Number(state.lifetimeXp)} XP\n" +
-                         $"{session.Ink} Coins      ·      {state.streak.count} day streak";
+            stats.text = $"{HandleFormatter.Rich(services.Handle)}{title}\nLevel {session.Level}  ·  {Number(state.lifetimeXp)} total XP";
+            if (coinCounter != null)
+            {
+                coinCounter.text = $"{Number(session.Ink)} Coins";
+                streakCounter.text = $"{state.streak.count} {(state.streak.count == 1 ? "day" : "days")}";
+                profileDetails.text = $"Lifetime steps<pos=69%>{Number(state.lifetimeSteps)}\n" +
+                    $"Steps today<pos=69%>{Number(state.todaySteps)}\n" +
+                    $"Current streak<pos=69%>{state.streak.count} days\n" +
+                    $"Longest streak<pos=69%>{state.longestStreak} days\n" +
+                    $"Rest tokens<pos=69%>{state.streak.restTokens}";
+            }
             var level = session.Rewards.Levels.ForXp(state.lifetimeXp);
             var next = session.Rewards.Levels.Next(state.lifetimeXp);
             float xp = next == null ? 1f : (float)(state.lifetimeXp - level.xp) / (next.xp - level.xp);
             xpFill.anchorMax = new Vector2(xp, 1);
-            stepRing.SetProgress(steps, services.Rules);
-            world.Refresh(steps);
-            leagueHome.TryChests();
         }
 
         private void LevelUp(int level) => toasts.Show($"Level {level} unlocked");

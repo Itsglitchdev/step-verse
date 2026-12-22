@@ -9,20 +9,27 @@ namespace StepVerse
     {
         [SerializeField] private Image body, head, face, clothing, feet;
         [SerializeField] private Sprite[] poses;
+        [SerializeField] private Sprite bareRestingPose;
         [SerializeField] private Image aura;
         private float auraRate;
+        private int pose;
+        private bool hasGear;
+        private Color tint = Color.white;
 
         public void SetLook(WardrobeData wardrobe, IReadOnlyList<ItemDefinition> items, float pulseRate = 2)
         {
             var slots = new[] { head, face, clothing, feet };
+            hasGear = false;
             for (int i = 0; i < slots.Length; i++)
             {
                 string id = LookCode.Get(wardrobe.equipped, (ItemSlot)i);
                 slots[i].sprite = items.FirstOrDefault(item => item.id == id)?.sprite;
                 slots[i].enabled = slots[i].sprite != null;
+                hasGear |= slots[i].enabled;
             }
             aura.enabled = wardrobe.glow;
             auraRate = pulseRate;
+            if (bareRestingPose != null) RefreshPose();
         }
 
         private void Update()
@@ -42,9 +49,24 @@ namespace StepVerse
             body.color = entry.sim ? new Color32((byte)(color >> 16), (byte)(color >> 8), (byte)color, 255) : ProfilePalette.Color(color);
         }
 
-        public void Tint(Color color) => body.color = color;
+        public void Tint(Color color)
+        {
+            tint = color;
+            if (bareRestingPose == null || pose != 0 || hasGear) body.color = color;
+        }
 
-        public void SetPose(int stage) => body.sprite = poses[stage];
+        public void SetPose(int stage)
+        {
+            pose = stage;
+            RefreshPose();
+        }
+
+        private void RefreshPose()
+        {
+            bool illustrated = pose == 0 && !hasGear && bareRestingPose != null;
+            body.sprite = illustrated ? bareRestingPose : poses[pose];
+            if (bareRestingPose != null) body.color = illustrated ? Color.white : tint;
+        }
 
         public void Move(float height, float squash)
         {

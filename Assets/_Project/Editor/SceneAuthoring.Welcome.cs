@@ -14,6 +14,13 @@ namespace StepVerse.Editor
         private static UiTheme welcomeTheme;
         private const string Kit = Prefabs + "/UI/Kit";
 
+        /// <summary>Bakes the two scenes that expose linked-account access.</summary>
+        public static void BuildAccountScenes()
+        {
+            BuildWelcomeOnly();
+            ApplyWoodlandHomeTheme();
+        }
+
         [MenuItem("StepVerse/Build Welcome UI")]
         public static void BuildWelcomeOnly()
         {
@@ -22,10 +29,10 @@ namespace StepVerse.Editor
             AuthorWelcomeKit();
             var boot = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             BuildBoot(AssetDatabase.LoadAssetAtPath<GameServices>(Prefabs + "/GameServices.prefab"));
-            if (!EditorSceneManager.SaveScene(boot, BootPath)) throw new InvalidOperationException("Could not save Boot.");
+            if (!EditorSceneManager.SaveScene(boot, TouchGrassWelcomePath)) throw new InvalidOperationException("Could not save the Touch Grass Welcome scene.");
             AssetDatabase.SaveAssets();
             WriteHierarchy();
-            if (!Application.isBatchMode) EditorSceneManager.OpenScene(BootPath);
+            if (!Application.isBatchMode) EditorSceneManager.OpenScene(TouchGrassWelcomePath);
             Debug.Log("STEPVERSE_WELCOME_SCENES_SAVED");
         }
 
@@ -189,8 +196,10 @@ namespace StepVerse.Editor
             var mockMode = Text(root, "Mock mode notice", "MOCK · local only", 25, .08f, .008f, .55f, .039f, HomePaper,
                 TextAlignmentOptions.Left);
             mockMode.gameObject.SetActive(false);
+            var accountForm = BuildAccountForm(root, "Linked sign-in form", "Sign in", "Sign in");
             Bind(root.gameObject.AddComponent<BootView>(), "services", services, "theme", welcomeTheme, "handleInput", input,
                 "enter", enter, "retry", retry, "welcome", welcome.gameObject, "splash", splash.gameObject, "status", status,
+                "accountForm", accountForm,
                 "preview", preview, "enterLabel", enterLabel, "gremlin", actor.rectTransform, "fade", fade, "mockMode", mockMode);
         }
 

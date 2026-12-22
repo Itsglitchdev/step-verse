@@ -9,7 +9,12 @@ namespace StepVerse
         [SerializeField] private GameObject settings, explainer;
         [SerializeField] private Button open, close, allow, simulate, banner;
         [SerializeField] private TMP_Text source, currentSource, bannerLabel, playerHandle;
-        [SerializeField] private Toggle real, mute;
+        [SerializeField] private Toggle real, mute, music, vibration;
+        [SerializeField] private AudioSource musicSource;
+        [SerializeField] private Button linkAccount;
+        [SerializeField] private TMP_Text linkLabel;
+        [SerializeField] private Color settingsTextColor = Color.white;
+        [SerializeField] private AccountFormView accountForm;
         [SerializeField] private Color realColor, simulatedColor;
         private GameServices services;
         private AndroidStepSelection selection;
@@ -29,15 +34,53 @@ namespace StepVerse
                 if (useReal) EnableReal();
                 else selection.UseSimulated();
             });
-            mute.onValueChanged.AddListener(muted =>
+            mute.onValueChanged.AddListener(enabled =>
             {
-                services.Session.State.audioMuted = muted;
+                services.Session.State.audioMuted = !enabled;
                 services.Session.SaveLocal();
-                services.Audio.SetMuted(muted);
+                services.Audio.SetMuted(!enabled);
             });
+            if (music != null)
+            {
+                music.onValueChanged.AddListener(enabled =>
+                {
+                    services.Session.State.musicEnabled = enabled;
+                    services.Session.SaveLocal();
+                    ApplyMusic();
+                });
+                ApplyMusic();
+                vibration.onValueChanged.AddListener(enabled =>
+                {
+                    services.Session.State.vibrationMuted = !enabled;
+                    services.Session.SaveLocal();
+                    if (enabled && Application.isMobilePlatform) Handheld.Vibrate();
+                });
+                linkAccount.onClick.AddListener(OpenLinkAccount);
+            }
             selection.Changed += Refresh;
             Refresh();
             if (selection.AutoExplain) explainer.SetActive(true);
+        }
+
+        private void ApplyMusic()
+        {
+            if (services.Session.State.musicEnabled)
+            {
+                if (!musicSource.isPlaying) musicSource.Play();
+            }
+            else musicSource.Stop();
+        }
+
+        private void OpenLinkAccount()
+        {
+            if (services.Backend is not FirebaseBackend firebase || services.Guest.Linked) return;
+            accountForm.Open(async (email, password) =>
+            {
+                bool linked = await firebase.LinkGuestAccount(services.Guest, email, password);
+                Refresh();
+                return linked;
+            }, "Account linked. Use this email to sign in.", "Link could not be confirmed. Check your email and connection.",
+                "Check your email, verify the address, then enter your password here again.");
         }
 
         private void EnableReal()
@@ -52,10 +95,20 @@ namespace StepVerse
             source.text = physical ? "REAL STEPS" : "SIMULATED";
             source.color = physical ? realColor : simulatedColor;
             currentSource.text = "Current source: " + source.text;
-            currentSource.color = source.color;
+            currentSource.color = settingsTextColor;
             real.gameObject.SetActive(selection.IsAndroid);
             real.SetIsOnWithoutNotify(physical);
-            mute.SetIsOnWithoutNotify(services.Session.State.audioMuted);
+            mute.SetIsOnWithoutNotify(!services.Session.State.audioMuted);
+            if (music != null)
+            {
+                music.SetIsOnWithoutNotify(services.Session.State.musicEnabled);
+                vibration.SetIsOnWithoutNotify(!services.Session.State.vibrationMuted);
+                vibration.interactable = Application.isMobilePlatform;
+                bool linked = services.Guest?.Linked == true;
+                bool online = services.Backend is FirebaseBackend;
+                linkAccount.interactable = online && !linked;
+                linkLabel.text = linked ? "Account linked" : online ? "Link account" : "Link account · online only";
+            }
             bool noSensor = selection.State == StepPermissionState.NoSensor;
             banner.gameObject.SetActive(selection.IsAndroid && !physical);
             banner.interactable = !noSensor;

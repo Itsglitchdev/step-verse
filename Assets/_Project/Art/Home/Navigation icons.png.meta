@@ -1,0 +1,396 @@
+fileFormatVersion: 2
+guid: 0768040e16657f34d9d786fc291ffa39
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 6233149960079167780
+    second: Navigation icons_0
+  - first:
+      213: -7111860555493388540
+    second: Navigation icons_1
+  - first:
+      213: 9209833358411314496
+    second: Navigation icons_2
+  - first:
+      213: -8937848240954268727
+    second: Navigation icons_3
+  - first:
+      213: 2756068026492407300
+    second: Navigation icons_4
+  - first:
+      213: -1072412028993925153
+    second: Navigation icons_5
+  - first:
+      213: 5452075829268044541
+    second: Navigation icons_6
+  - first:
+      213: 8429693695904435164
+    second: Navigation icons_7
+  - first:
+      213: 6172949974348785814
+    second: Navigation icons_8
+  - first:
+      213: -5484595805688505860
+    second: Navigation icons_9
+  - first:
+      213: -2625878495140914286
+    second: Navigation icons_10
+  - first:
+      213: -3438930782236183215
+    second: Navigation icons_11
+  - first:
+      213: -3301448027103026891
+    second: Navigation icons_12
+  - first:
+      213: -7976179130184906035
+    second: Navigation icons_13
+  - first:
+      213: -2609988795130546937
+    second: Navigation icons_14
+  - first:
+      213: 2328916081907046102
+    second: Navigation icons_15
+  - first:
+      213: 6840994101426453801
+    second: Navigation icons_16
+  - first:
+      213: 1677326649555010616
+    second: Navigation icons_17
+  - first:
+      213: -3884367210346627994
+    second: Navigation icons_18
+  - first:
+      213: -1401486919761582163
+    second: Navigation icons_19
+  - first:
+      213: 4535250570972752560
+    second: Navigation icons_20
+  - first:
+      213: -6061105843667168939
+    second: Navigation icons_21
+  - first:
+      213: 1179362131422200310
+    second: Navigation icons_22
+  - first:
+      213: -6603132679993781768
+    second: Navigation icons_23
+  - first:
+      213: 745850236002246584
+    second: Navigation icons_24
+  - first:
+      213: -2063094834254722611
+    second: Navigation icons_25
+  - first:
+      213: 4242256301767483186
+    second: Navigation icons_26
+  - first:
+      213: 5431239889238515147
+    second: Navigation icons_27
+  - first:
+      213: 3025049883651511849
+    second: Navigation icons_28
+  - first:
+      213: 1812868514593530566
+    second: Navigation icons_29
+  - first:
+      213: -7111590976789619548
+    second: Navigation icons_30
+  - first:
+      213: -6123601105631930622
+    second: Navigation icons_31
+  - first:
+      213: 2264767817122282742
+    second: Navigation icons_32
+  - first:
+      213: -2819227708462312803
+    second: Navigation icons_33
+  - first:
+      213: -5416221729443206405
+    second: Navigation icons_34
+  - first:
+      213: 8308767777036975147
+    second: Navigation icons_35
+  - first:
+      213: -5816421688353569962
+    second: Navigation icons_36
+  - first:
+      213: 8509537848929263024
+    second: Navigation icons_37
+  - first:
+      213: -9020612663075329088
+    second: Navigation icons_38
+  - first:
+      213: -4399794197184674056
+    second: Navigation icons_39
+  - first:
+      213: -2772412928619437985
+    second: Navigation icons_40
+  - first:
+      213: 3019238223657078361
+    second: Navigation icons_41
+  - first:
+      213: 14417892891613287
+    second: Navigation icons_42
+  - first:
+      213: -2094202447380206214
+    second: Navigation icons_43
+  - first:
+      213: 8631446004837399107
+    second: Navigation icons_44
+  - first:
+      213: -6017289420437593747
+    second: Navigation icons_45
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Home
+      rect:
+        serializedVersion: 2
+        x: 60.160004
+        y: 572.16003
+        width: 391.68
+        height: 391.68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1e71bc1ff13adc744af55e77817a0d6a
+      internalID: 1210274318
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Missions
+      rect:
+        serializedVersion: 2
+        x: 572.16003
+        y: 572.16003
+        width: 391.68
+        height: 391.68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1615651c7fc7b9348b29add94ee504d4
+      internalID: 410842502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Wardrobe
+      rect:
+        serializedVersion: 2
+        x: 1084.16
+        y: 572.16003
+        width: 391.68
+        height: 391.68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b58fc86a780983f46929d4471e8c3e6b
+      internalID: -939313737
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: League
+      rect:
+        serializedVersion: 2
+        x: 60.160004
+        y: 60.160004
+        width: 391.68
+        height: 391.68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cfbc060f7344df6439694c0b549187b0
+      internalID: 1298724857
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Vault
+      rect:
+        serializedVersion: 2
+        x: 572.16003
+        y: 60.160004
+        width: 391.68
+        height: 391.68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dba7e186cddbc5a4fa6ede8322d239f7
+      internalID: -1306389132
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: f3845195dc4ab3344b0e3879fdd82a42
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Home: 1210274318
+      League: 1298724857
+      Missions: 410842502
+      Vault: -1306389132
+      Wardrobe: -939313737
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -189,7 +189,9 @@ namespace StepVerse.Tests
         private static IEnumerator SignIn(string handle)
         {
             GuestStore.OverrideProfile = handle;
-            var load = SceneManager.LoadSceneAsync("Boot");
+            const string legacyWelcome = "Assets/_Project/Scenes/Boot/TouchGrassWelcome.unity";
+            var load = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                legacyWelcome, new LoadSceneParameters(LoadSceneMode.Single));
             while (!load.isDone) yield return null;
             yield return null;
             Assert.That(Object.FindFirstObjectByType<StandaloneInputModule>(), Is.Not.Null);
