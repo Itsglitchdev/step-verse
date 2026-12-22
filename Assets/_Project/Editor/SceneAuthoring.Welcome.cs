@@ -21,7 +21,6 @@ namespace StepVerse.Editor
             ApplyWoodlandHomeTheme();
         }
 
-        [MenuItem("StepVerse/Build Welcome UI")]
         public static void BuildWelcomeOnly()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

@@ -128,18 +128,17 @@ namespace StepVerse.Editor
 
         private static void ConfigureNextStopStartup()
         {
-            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(TouchGrassWelcomePath) == null &&
-                !AssetDatabase.CopyAsset(BootPath, TouchGrassWelcomePath))
-                throw new InvalidOperationException("Could not preserve the Touch Grass Welcome scene.");
-
             var boot = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             var root = SceneRoot();
             root.gameObject.AddComponent<NextStopStartup>();
             if (!EditorSceneManager.SaveScene(boot, BootPath))
                 throw new InvalidOperationException("Could not update the Boot scene.");
 
-            var existing = EditorBuildSettings.scenes.Where(entry => entry.path != NextStopScene);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(NextStopScene, true) }.Concat(existing).ToArray();
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(NextStopScene, true),
+                new EditorBuildSettingsScene(BootPath, true)
+            };
         }
 
         private static TMP_FontAsset LoadNextStopFont()

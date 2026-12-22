@@ -28,7 +28,6 @@ namespace StepVerse.Editor
         private static TMP_FontAsset font;
         private static bool parkedEnabled;
 
-        [MenuItem("StepVerse/Build Scenes and Prefabs")]
         public static void Build()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())

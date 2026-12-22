@@ -10,6 +10,7 @@ using UnityEngine.UI;
 
 namespace StepVerse.Tests
 {
+    [Ignore("Touch Grass scenes were retired when The Next Stop replaced the game.")]
     public sealed class BootLobbyTests
     {
         [UnityTest]
