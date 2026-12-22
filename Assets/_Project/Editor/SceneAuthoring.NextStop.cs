@@ -1,5 +1,4 @@
 using System;
-using System;
 using System.IO;
 using System.Linq;
 using TMPro;
@@ -29,7 +28,7 @@ namespace StepVerse.Editor
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             font = LoadNextStopFont();
-            ImportTravelerSprites();
+            ImportNextStopSheet(NextStopArt + "Travelers.png", TravelerNames);
             Sprite platform = ImportNextStopSprite("Rainy platform");
             Sprite titleArt = ImportNextStopSprite("Hanging transit sign");
             Sprite ticketArt = ImportNextStopSprite("Illustrated ticket");
@@ -107,9 +106,16 @@ namespace StepVerse.Editor
             status.fontSizeMin = 20;
             status.fontSizeMax = 28;
 
+            var welcomeGroup = Box(root, "Welcome setup", 0, 0, 1, 1);
+            foreach (var item in new[] { backdrop.transform, sign.transform, portrait.transform, card.transform })
+                item.SetParent(welcomeGroup, false);
+            var wash = root.Find("Midnight wash");
+            if (wash != null) { wash.SetParent(welcomeGroup, false); wash.SetSiblingIndex(1); }
+            var journey = BuildJourney(root, portraits, platform);
+            Bind(journey, "welcome", welcomeGroup.gameObject);
             var view = root.gameObject.AddComponent<NextStopWelcomeView>();
             Bind(view, "nameField", input, "pronounButtons", buttons, "travelerPortraits", portraits, "portrait", portrait,
-                "startEpisode", start, "status", status, "actionLabel", startLabel);
+                "startEpisode", start, "status", status, "actionLabel", startLabel, "journey", journey);
             var style = new SerializedObject(view);
             style.FindProperty("selected").colorValue = Teal;
             style.FindProperty("unselected").colorValue = Hex(0x433B6F);
@@ -200,11 +206,10 @@ namespace StepVerse.Editor
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
-        private static void ImportTravelerSprites()
+        private static void ImportNextStopSheet(string path, string[] names)
         {
-            const string path = NextStopArt + "Travelers.png";
             var sprites = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().ToArray();
-            if (TravelerNames.All(name => sprites.Any(sprite => sprite.name == name))) return;
+            if (names.All(name => sprites.Any(sprite => sprite.name == name))) return;
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Multiple;
@@ -216,11 +221,11 @@ namespace StepVerse.Editor
             factories.Init();
             var provider = factories.GetSpriteEditorDataProviderFromObject(importer);
             provider.InitSpriteEditorDataProvider();
-            var rects = TravelerNames.Select((name, i) => new SpriteRect
+            var rects = names.Select((name, i) => new SpriteRect
             {
                 name = name, alignment = SpriteAlignment.Center, spriteID = GUID.Generate(),
-                rect = new Rect(Mathf.Round(i * width / 3f), 0,
-                    Mathf.Round((i + 1) * width / 3f) - Mathf.Round(i * width / 3f), height)
+                rect = new Rect(Mathf.Round(i * width / (float)names.Length), 0,
+                    Mathf.Round((i + 1) * width / (float)names.Length) - Mathf.Round(i * width / (float)names.Length), height)
             }).ToArray();
             provider.SetSpriteRects(rects);
             provider.GetDataProvider<ISpriteNameFileIdDataProvider>()

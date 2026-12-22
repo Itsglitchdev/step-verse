@@ -1,0 +1,197 @@
+using System;
+using System.Collections;
+using NUnit.Framework;
+using TMPro;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace StepVerse.Tests
+{
+    public sealed class JourneyChecks
+    {
+        private const string PreviewTicketKey = "TheNextStop.Welcome.Preview";
+        private string previousTicket;
+        private bool hadTicket;
+
+        [SetUp]
+        public void PreservePreviewTicket()
+        {
+            hadTicket = PlayerPrefs.HasKey(PreviewTicketKey);
+            previousTicket = PlayerPrefs.GetString(PreviewTicketKey);
+            PlayerPrefs.DeleteKey(PreviewTicketKey);
+        }
+
+        [TearDown]
+        public void RestorePreviewTicket()
+        {
+            if (hadTicket) PlayerPrefs.SetString(PreviewTicketKey, previousTicket);
+            else PlayerPrefs.DeleteKey(PreviewTicketKey);
+            PlayerPrefs.Save();
+        }
+
+        [Test]
+        public void StoryCarriesAcrossDaysAndXpDoubles()
+        {
+            var p = new JourneyProgress();
+            var date = new DateTime(2026, 12, 22);
+            p.Add(600, false, date, 10000, 10);
+            Assert.That(p.Level, Is.EqualTo(2));
+            Assert.That(p.Xp, Is.EqualTo(150));
+            Assert.That(p.LevelProgress, Is.EqualTo(.5f).Within(.001f));
+            p.Add(400, false, date.AddDays(1), 10000, 10);
+            Assert.That(p.episodeSteps, Is.EqualTo(1000));
+            p.Add(9000, false, date.AddDays(1), 10000, 10);
+            Assert.That(p.episode, Is.Zero);
+            Assert.That(p.AdvanceIfReady(date.AddDays(1), 10000, 10), Is.False);
+            Assert.That(p.AdvanceIfReady(date.AddDays(2), 10000, 10), Is.True);
+            Assert.That(p.episodeSteps, Is.Zero);
+            Assert.That(p.episode, Is.EqualTo(1));
+            p.Add(10000, false, date.AddDays(2), 10000, 10);
+            Assert.That(p.CurrentStreak(date.AddDays(3), 10000), Is.EqualTo(1));
+            Assert.That(p.CurrentStreak(date.AddDays(4), 10000), Is.Zero);
+            Assert.That(p.LongestStreak(10000), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void CompactNumbersAndHandleCandidates()
+        {
+            Assert.That(JourneyIdentity.Compact(12000), Is.EqualTo("12k"));
+            Assert.That(JourneyIdentity.Compact(12500), Is.EqualTo("12.5k"));
+            Assert.That(JourneyIdentity.Compact(12000000), Is.EqualTo("12m"));
+            Assert.That(JourneyIdentity.Compact(12000000000), Is.EqualTo("12b"));
+            string tag = JourneyIdentity.Candidate("Test5", "uid-1");
+            Assert.That(tag, Does.Match("^[A-Z0-9]{3}$"));
+            Assert.That(JourneyIdentity.Candidate("test5", "uid-1"), Is.EqualTo(tag));
+            Assert.That(JourneyIdentity.Candidate("Test5", "uid-1", 1), Is.Not.EqualTo(tag));
+        }
+
+        private static int accountSubmissions;
+
+        private static System.Threading.Tasks.Task<bool> RecordAccountLink(string email, string password)
+        {
+            accountSubmissions++;
+            return System.Threading.Tasks.Task.FromResult(true);
+        }
+
+        [UnityTest]
+        public IEnumerator WelcomeOpensJourneyAndStepsUnlockPages()
+        {
+            EditorSceneManager.OpenScene("Assets/_Project/Scenes/NextStop/Welcome.unity");
+            yield return new EnterPlayMode();
+            var name = "QA" + Guid.NewGuid().ToString("N").Substring(0, 8);
+            GameObject.Find("Name").GetComponent<TMP_InputField>().text = name;
+            GameObject.Find("He / him").GetComponent<Button>().onClick.Invoke();
+            GameObject.Find("Start Journey").GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            Assert.That(GameObject.Find("Journey"), Is.Not.Null);
+            Assert.That(GameObject.Find("Day"), Is.Null);
+            Assert.That(GameObject.Find("Page").GetComponent<TMP_Text>().text, Is.EqualTo("1 / 12"));
+            GameObject.Find("Debug").GetComponent<Button>().onClick.Invoke();
+            var add = GameObject.Find("Add 500 steps").GetComponent<Button>();
+            add.onClick.Invoke();
+            Assert.That(GameObject.Find("Page").GetComponent<TMP_Text>().text, Is.EqualTo("1 / 12"));
+            add.onClick.Invoke();
+            Assert.That(GameObject.Find("Page").GetComponent<TMP_Text>().text, Is.EqualTo("2 / 12"));
+            GameObject.Find("Close debug").GetComponent<Button>().onClick.Invoke();
+            Assert.That(GameObject.Find("Next page").GetComponent<Button>().interactable, Is.False);
+            Assert.That(GameObject.Find("Page lock"), Is.Not.Null);
+            GameObject.Find("Previous page").GetComponent<Button>().onClick.Invoke();
+            yield return new WaitForSecondsRealtime(.42f);
+            Assert.That(GameObject.Find("Page").GetComponent<TMP_Text>().text, Is.EqualTo("1 / 12"));
+            var swipe = GameObject.Find("Story card").GetComponent<StoryPageSwipe>();
+            var pointer = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current)
+                { position = new Vector2(Screen.width * .8f, Screen.height * .5f) };
+            swipe.OnBeginDrag(pointer);
+            pointer.position = new Vector2(Screen.width * .2f, Screen.height * .5f);
+            swipe.OnEndDrag(pointer);
+            yield return new WaitForSecondsRealtime(.42f);
+            Assert.That(GameObject.Find("Page").GetComponent<TMP_Text>().text, Is.EqualTo("2 / 12"));
+            GameObject.Find("Avatar").GetComponent<Button>().onClick.Invoke();
+            var handle = GameObject.Find("Profile handle").GetComponent<TMP_Text>().text;
+            Assert.That(handle, Does.Match("^" + name + "#[A-Z0-9]{3}$"));
+            Assert.That(GameObject.Find("Profile level").GetComponent<TMP_Text>().text, Is.EqualTo("Level 3"));
+            Assert.That(GameObject.Find("XP fill").GetComponent<Image>().fillAmount, Is.EqualTo(.25f).Within(.001f));
+            Assert.That(GameObject.Find("Lifetime steps value").GetComponent<TMP_Text>().text, Is.EqualTo("1k"));
+            Assert.That(GameObject.Find("Longest streak value").GetComponent<TMP_Text>().text, Is.EqualTo("0 days"));
+            GameObject.Find("Close profile").GetComponent<Button>().onClick.Invoke();
+            GameObject.Find("Leaderboard").GetComponent<Button>().onClick.Invoke();
+            foreach (string period in new[] { "Daily", "Weekly", "Monthly" })
+            {
+                GameObject.Find(period).GetComponent<Button>().onClick.Invoke();
+                var panel = GameObject.Find("Leaderboard panel").transform;
+                Assert.That(panel.Find("Leaderboard status").GetComponent<TMP_Text>().text, Is.EqualTo("Top 20 · Local preview"));
+                var own = Array.Find(panel.GetComponentsInChildren<TMP_Text>(), text => text.name == "Player type" && text.text == "YOU");
+                Assert.That(own, Is.Not.Null);
+                Assert.That(own.transform.parent.Find("Rank steps").GetComponent<TMP_Text>().text, Is.EqualTo("1k"));
+                Assert.That(Array.Exists(panel.GetComponentsInChildren<TMP_Text>(), text => text.text == "BOT"), Is.True);
+                Assert.That(GameObject.Find("Outside top 20"), Is.Null);
+            }
+
+            var leaderboard = GameObject.Find("Leaderboard overlay").GetComponent<JourneyLeaderboardPanel>();
+            var scores = new LeagueEntry[25];
+            for (int i = 0; i < scores.Length; i++)
+                scores[i] = new LeagueEntry { handle = "Traveler " + (i + 1), steps = (scores.Length - i) * 400, sim = i % 3 == 0 };
+            leaderboard.Show(scores, 5, "");
+            Assert.That(GameObject.Find("Rank row 5").transform.Find("Player type").GetComponent<TMP_Text>().text, Is.EqualTo("YOU"));
+            Assert.That(GameObject.Find("Rank row 20"), Is.Not.Null);
+            Assert.That(GameObject.Find("Rank row 21"), Is.Null);
+            Assert.That(GameObject.Find("Outside top 20"), Is.Null);
+            leaderboard.Show(scores, 24, "");
+            Assert.That(GameObject.Find("Pinned player row").transform.Find("Rank number").GetComponent<TMP_Text>().text, Is.EqualTo("24"));
+            Assert.That(GameObject.Find("Pinned player row").transform.Find("Player type").GetComponent<TMP_Text>().text, Is.EqualTo("YOU"));
+            GameObject.Find("Close leaderboard").GetComponent<Button>().onClick.Invoke();
+            Assert.That(GameObject.Find("Leaderboard panel"), Is.Null);
+
+            GameObject.Find("Settings").GetComponent<Button>().onClick.Invoke();
+            Assert.That(GameObject.Find("Settings panel"), Is.Not.Null);
+            var sound = GameObject.Find("Sound").GetComponent<Toggle>();
+            sound.isOn = false;
+            Assert.That(GameObject.Find("Link account").GetComponent<Button>().interactable, Is.False);
+            var settingsView = GameObject.Find("Settings overlay");
+            Assert.That(settingsView, Is.Not.Null);
+            var accountRoot = settingsView.transform.parent.Find("Journey link account");
+            Assert.That(accountRoot, Is.Not.Null);
+            var account = accountRoot.GetComponent<AccountFormView>();
+            Assert.That(account, Is.Not.Null);
+            accountSubmissions = 0;
+            account.Open(RecordAccountLink, "Linked", "Error");
+            var form = accountRoot.Find("Account parchment");
+            Assert.That(form, Is.Not.Null);
+            form.Find("Email").GetComponent<TMP_InputField>().text = "player@example.com";
+            form.Find("Password").GetComponent<TMP_InputField>().text = "test-password";
+            var confirmation = form.Find("Confirm password").GetComponent<TMP_InputField>();
+            confirmation.text = "different";
+            form.Find("Submit account").GetComponent<Button>().onClick.Invoke();
+            Assert.That(accountSubmissions, Is.Zero);
+            Assert.That(form.Find("Account status").GetComponent<TMP_Text>().text, Is.EqualTo("Passwords do not match."));
+            confirmation.text = "test-password";
+            form.Find("Submit account").GetComponent<Button>().onClick.Invoke();
+            Assert.That(accountSubmissions, Is.EqualTo(1));
+            Assert.That(form.Find("Account status").GetComponent<TMP_Text>().text, Is.EqualTo("Linked"));
+            Assert.That(confirmation.text, Is.Empty);
+            form.Find("Close account form").GetComponent<Button>().onClick.Invoke();
+            GameObject.Find("Close settings").GetComponent<Button>().onClick.Invoke();
+            Assert.That(GameObject.Find("Settings panel"), Is.Null);
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(
+                "Assets/_Project/Scenes/NextStop/Welcome.unity");
+            yield return null;
+            Assert.That(GameObject.Find("Journey"), Is.Not.Null);
+            Assert.That(GameObject.Find("Welcome setup"), Is.Null);
+            GameObject.Find("Settings").GetComponent<Button>().onClick.Invoke();
+            Assert.That(GameObject.Find("Sound").GetComponent<Toggle>().isOn, Is.False);
+            GameObject.Find("Close settings").GetComponent<Button>().onClick.Invoke();
+            GameObject.Find("Avatar").GetComponent<Button>().onClick.Invoke();
+            Assert.That(GameObject.Find("Profile handle").GetComponent<TMP_Text>().text, Is.EqualTo(handle));
+            GameObject.Find("Close profile").GetComponent<Button>().onClick.Invoke();
+            Assert.That(GameObject.Find("Steps").GetComponent<TMP_Text>().text, Does.Contain("1,000"));
+            Assert.That(GameObject.Find("Page").GetComponent<TMP_Text>().text, Is.EqualTo("2 / 12"));
+            PlayerPrefs.DeleteKey("TheNextStop.Welcome.Preview");
+            PlayerPrefs.DeleteKey("NextStop.Progress." + name + ".1");
+            PlayerPrefs.Save();
+            yield return new ExitPlayMode();
+        }
+    }
+}
+

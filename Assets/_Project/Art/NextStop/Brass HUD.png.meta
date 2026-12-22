@@ -1,0 +1,361 @@
+fileFormatVersion: 2
+guid: ed9cccf7e18508a4fb21412c9ea16bbc
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 5130872751559056194
+    second: Brass HUD_0
+  - first:
+      213: 5289687952048189498
+    second: Brass HUD_1
+  - first:
+      213: 4555056685374509814
+    second: Brass HUD_2
+  - first:
+      213: -1887298878148064489
+    second: Brass HUD_3
+  - first:
+      213: 2446213028289733965
+    second: Brass HUD_4
+  - first:
+      213: -2089370182866581032
+    second: Brass HUD_5
+  - first:
+      213: 2887755879566366691
+    second: Brass HUD_6
+  - first:
+      213: 2757470916189757310
+    second: Brass HUD_7
+  - first:
+      213: -1081330116728130695
+    second: Brass HUD_8
+  - first:
+      213: 5585959225246110703
+    second: Brass HUD_9
+  - first:
+      213: -4789311522105319315
+    second: Brass HUD_10
+  - first:
+      213: 1515157641712964126
+    second: Brass HUD_11
+  - first:
+      213: 3065100122030192956
+    second: Brass HUD_12
+  - first:
+      213: 5734848547635491450
+    second: Brass HUD_13
+  - first:
+      213: 1327585525720470898
+    second: Brass HUD_14
+  - first:
+      213: 164491300538827673
+    second: Brass HUD_15
+  - first:
+      213: 8087075582417894699
+    second: Brass HUD_16
+  - first:
+      213: 732259183039181324
+    second: Brass HUD_17
+  - first:
+      213: -1206557793984147802
+    second: Brass HUD_18
+  - first:
+      213: 178919899185537323
+    second: Brass HUD_19
+  - first:
+      213: -5069288016909939411
+    second: Brass HUD_20
+  - first:
+      213: 9261603802804356
+    second: Brass HUD_21
+  - first:
+      213: 3094113338117722331
+    second: Brass HUD_22
+  - first:
+      213: -7366397026716245842
+    second: Brass HUD_23
+  - first:
+      213: 6247160777098062027
+    second: Brass HUD_24
+  - first:
+      213: 8132073642100101627
+    second: Brass HUD_25
+  - first:
+      213: 7055921005333226988
+    second: Brass HUD_26
+  - first:
+      213: -83986453552405399
+    second: Brass HUD_27
+  - first:
+      213: 4951939894297437081
+    second: Brass HUD_28
+  - first:
+      213: 1763573691907918452
+    second: Brass HUD_29
+  - first:
+      213: 8761807563923429300
+    second: Brass HUD_30
+  - first:
+      213: -3319590278034102767
+    second: Brass HUD_31
+  - first:
+      213: 6366621968512955788
+    second: Brass HUD_32
+  - first:
+      213: 2359207606507371915
+    second: Brass HUD_33
+  - first:
+      213: -4567095160730481055
+    second: Brass HUD_34
+  - first:
+      213: 5955552915954420109
+    second: Brass HUD_35
+  - first:
+      213: 4976401658051494020
+    second: Brass HUD_36
+  - first:
+      213: -278552935469620790
+    second: Brass HUD_37
+  - first:
+      213: 1805127883447144254
+    second: Brass HUD_38
+  - first:
+      213: 2872017582430106935
+    second: Brass HUD_39
+  - first:
+      213: -902217173593727118
+    second: Brass HUD_40
+  - first:
+      213: -6976951948665287826
+    second: Brass HUD_41
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Square
+      rect:
+        serializedVersion: 2
+        x: 54.3
+        y: 162.9
+        width: 412.68
+        height: 398.2
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9aa1204f5a74add4eabb784fc4566c87
+      internalID: -848352118
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Capsule
+      rect:
+        serializedVersion: 2
+        x: 488.69998
+        y: 217.20001
+        width: 673.32
+        height: 289.6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0304083acebd11547a8e70a1ad1f7fdd
+      internalID: 1599493013
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Medallion
+      rect:
+        serializedVersion: 2
+        x: 1177.224
+        y: 133.94
+        width: 456.12
+        height: 456.12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a10e92a9dec0baf40ad0d3960dc0254e
+      internalID: 1278217255
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Flame
+      rect:
+        serializedVersion: 2
+        x: 1726.74
+        y: 159.28
+        width: 369.24
+        height: 405.44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f6dfd99bf0f00a743bb2cb2f8b3c4b01
+      internalID: 1540728187
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 9b3f949a579cdf04995e14c955a35bc3
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Capsule: 1599493013
+      Flame: 1540728187
+      Medallion: 1278217255
+      Square: -848352118
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
