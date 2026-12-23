@@ -236,7 +236,7 @@ namespace StepVerse
             return FirebaseAuth.GetAuth(app);
         }
 
-        private static async Task<FirebaseAuth> GetAuth()
+        internal static async Task<FirebaseAuth> GetAuth()
         {
             authInitialization ??= InitializeAuth();
             try { return await authInitialization; }

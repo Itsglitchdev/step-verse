@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Firebase.Auth;
-using Firebase.Database;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -82,7 +81,11 @@ namespace StepVerse
 #endif
             debugDay.onClick.AddListener(() => { dayOffset++; if (progress.AdvanceIfReady(Now, Goal, JourneyStories.Stories.Length)) page = 0; Refresh(); Save(); });
             foreach (var button in closeButtons)
-                button.onClick.AddListener(() => button.transform.parent.gameObject.SetActive(false));
+            {
+                // Overlay close buttons already have a scene-authored listener.
+                if (button.onClick.GetPersistentEventCount() == 0)
+                    button.onClick.AddListener(() => button.transform.parent.gameObject.SetActive(false));
+            }
             for (int i = 0; i < periodButtons.Length; i++)
             {
                 int index = i;
@@ -518,30 +521,39 @@ namespace StepVerse
         private DateTime PeriodStart(int choice) => choice == 0 ? Now.Date :
             choice == 1 ? WeekKey.Start(Now) : new DateTime(Now.Year, Now.Month, 1);
         private string PeriodPath(int choice) => "nextStopLeaderboard/" + (choice == 0 ? "daily" : choice == 1 ? "weekly" : "monthly") + "/" + Clock.Key(PeriodStart(choice));
-        private async Task<DatabaseReference> Database()
-        {
-            var auth = await NextStopWelcomeView.InitializeAuth();
-            return FirebaseDatabase.GetInstance(auth.App, "https://stepverse-50cb4-default-rtdb.asia-southeast1.firebasedatabase.app/").RootReference;
-        }
+        private bool publishingScores;
 
         private async Task PublishScores()
         {
+            if (publishingScores) return;
+            publishingScores = true;
+            string account = uid;
             try
             {
-                var root = await Database();
+                var auth = await NextStopWelcomeView.GetAuth();
+                var user = auth.CurrentUser;
+                if (user == null || user.UserId != account || this == null || switchingAccount) return;
+                string token = await user.TokenAsync(false);
                 for (int i = 0; i < 3; i++)
                 {
-                            int score = progress.Total(PeriodStart(i), Now, true);
-                    await root.Child(PeriodPath(i)).Child(uid).SetValueAsync(new Dictionary<string, object>
-                    { ["name"] = displayHandle, ["steps"] = score, ["pronoun"] = pronoun });
+                    if (this == null || switchingAccount || uid != account) return;
+                    int score = progress.Total(PeriodStart(i), Now, true);
+                    await JourneyCloudSave.PublishRanking(token, PeriodPath(i), account,
+                        new JourneyCloudSave.Score { name = displayHandle, steps = score, pronoun = pronoun });
                 }
             }
             catch (Exception error) { Debug.LogWarning($"Journey leaderboard sync: {error.GetBaseException().GetType().Name}"); }
+            finally { publishingScores = false; }
         }
+
+        private bool IsCurrentBoardRequest(int request, string account) =>
+            this != null && request == boardRequest && leaderboard.activeInHierarchy &&
+            !switchingAccount && uid == account;
 
         private async void SelectPeriod(int choice)
         {
             int request = ++boardRequest;
+            string account = uid;
             for (int i = 0; i < periodButtons.Length; i++)
             {
                 periodButtons[i].image.color = i == choice ? new Color(1f, .72f, .17f) : new Color(.14f, .08f, .22f);
@@ -562,16 +574,16 @@ namespace StepVerse
             {
                 try
                 {
-                    var root = await Database();
-                    var snapshot = await root.Child(path).GetValueAsync();
-                    foreach (var row in snapshot.Children)
-                    {
-                        entries.Add(new LeagueEntry
-                        {
-                            id = row.Key, handle = Convert.ToString(row.Child("name").Value),
-                            steps = Convert.ToInt32(row.Child("steps").Value)
-                        });
-                    }
+                    var authTask = NextStopWelcomeView.GetAuth();
+                    if (await Task.WhenAny(authTask, Task.Delay(TimeSpan.FromSeconds(10))) != authTask)
+                        throw new TimeoutException("Leaderboard authentication timed out.");
+                    var auth = await authTask;
+                    if (!IsCurrentBoardRequest(request, account)) return;
+                    var user = auth.CurrentUser;
+                    if (user == null || user.UserId != account) throw new InvalidOperationException("Ranking session unavailable.");
+                    var loaded = await JourneyCloudSave.ReadRankings(user, path, () => IsCurrentBoardRequest(request, account));
+                    if (loaded == null) return;
+                    entries.AddRange(loaded);
                 }
                 catch (Exception)
                 {
@@ -581,7 +593,7 @@ namespace StepVerse
                 }
             }
 
-            if (this == null || request != boardRequest || !leaderboard.activeSelf) return;
+            if (!IsCurrentBoardRequest(request, account)) return;
             int stepsForPeriod = progress.Total(start, now, online);
             var ownEntry = entries.Find(row => row.id == playerId);
             if (ownEntry == null)

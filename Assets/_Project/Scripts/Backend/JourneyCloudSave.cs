@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Runtime.Serialization.Json;
 using System.Text;
 using System.Threading.Tasks;
@@ -77,8 +78,74 @@ namespace StepVerse
         private static async Task<string> SaveUrl(FirebaseUser user)
         {
             string token = await user.TokenAsync(false);
-            return DatabaseUrl + "nextStopCloudSaves/" + Uri.EscapeDataString(user.UserId)
-                + ".json?auth=" + Uri.EscapeDataString(token);
+            return AuthenticatedUrl("nextStopCloudSaves/" + Uri.EscapeDataString(user.UserId), token);
+        }
+
+        internal static string AuthenticatedUrl(string path, string token) =>
+            DatabaseUrl + path + ".json?auth=" + Uri.EscapeDataString(token);
+
+        [Serializable]
+        internal sealed class Score
+        {
+            public string name;
+            public int steps, pronoun;
+        }
+
+        internal static async Task<List<LeagueEntry>> ReadRankings(FirebaseUser user, string periodPath,
+            Func<bool> isCurrent)
+        {
+            var tokenTask = user.TokenAsync(false);
+            if (await Task.WhenAny(tokenTask, Task.Delay(TimeSpan.FromSeconds(10))) != tokenTask)
+                throw new TimeoutException("Leaderboard token timed out.");
+            string token = await tokenTask;
+            if (!isCurrent()) return null;
+            using var request = UnityWebRequest.Get(AuthenticatedUrl(periodPath, token));
+            if (!await SendWhileCurrent(request, isCurrent)) return null;
+            RequireSuccess(request, "leaderboard read");
+            return ParseRankings(request.downloadHandler.data);
+        }
+
+        internal static List<LeagueEntry> ParseRankings(byte[] data)
+        {
+            using var body = new MemoryStream(data, writable: false);
+            var serializer = new DataContractJsonSerializer(typeof(Dictionary<string, Score>),
+                new DataContractJsonSerializerSettings { UseSimpleDictionaryFormat = true });
+            var scores = (Dictionary<string, Score>)serializer.ReadObject(body);
+            var entries = new List<LeagueEntry>();
+            if (scores == null) return entries;
+            foreach (var pair in scores)
+            {
+                var score = pair.Value;
+                if (score == null || string.IsNullOrWhiteSpace(score.name) || score.steps < 0) continue;
+                entries.Add(new LeagueEntry { id = pair.Key, handle = score.name, steps = score.steps });
+            }
+            return entries;
+        }
+
+        internal static async Task PublishRanking(string token, string periodPath, string uid, Score score)
+        {
+            string url = AuthenticatedUrl(periodPath + "/" + Uri.EscapeDataString(uid), token);
+            using var request = UnityWebRequest.Put(url, Encoding.UTF8.GetBytes(JsonUtility.ToJson(score)));
+            request.SetRequestHeader("Content-Type", "application/json");
+            await Send(request);
+            RequireSuccess(request, "leaderboard write");
+        }
+
+        private static async Task<bool> SendWhileCurrent(UnityWebRequest request, Func<bool> isCurrent)
+        {
+            request.timeout = RequestTimeoutSeconds;
+            request.redirectLimit = 0;
+            var operation = request.SendWebRequest();
+            while (!operation.isDone)
+            {
+                if (!isCurrent())
+                {
+                    request.Abort();
+                    return false;
+                }
+                await Task.Yield();
+            }
+            return isCurrent();
         }
 
         private static async Task Send(UnityWebRequest request)

@@ -91,6 +91,22 @@ namespace StepVerse.Tests
             return System.Threading.Tasks.Task.FromResult(true);
         }
 
+        [Test]
+        public void LeaderboardRestResponseParsesEmptyAndRankedRows()
+        {
+            var backend = typeof(NextStopJourneyView).Assembly.GetType("StepVerse.JourneyCloudSave", true);
+            var parse = backend.GetMethod("ParseRankings", System.Reflection.BindingFlags.Static |
+                System.Reflection.BindingFlags.NonPublic);
+            var empty = (System.Collections.Generic.List<LeagueEntry>)parse.Invoke(null,
+                new object[] { System.Text.Encoding.UTF8.GetBytes("null") });
+            Assert.That(empty, Is.Empty);
+            const string json = "{\"uid1\":{\"name\":\"Player#ABC\",\"steps\":1200,\"pronoun\":1},\"uid2\":{\"name\":\"Other#XYZ\",\"steps\":400,\"pronoun\":0}}";
+            var entries = (System.Collections.Generic.List<LeagueEntry>)parse.Invoke(null,
+                new object[] { System.Text.Encoding.UTF8.GetBytes(json) });
+            Assert.That(entries.Count, Is.EqualTo(2));
+            Assert.That(LeagueEngine.Rank(entries)[0].id, Is.EqualTo("uid1"));
+        }
+
         [UnityTest]
         public IEnumerator WelcomeOpensJourneyAndStepsUnlockPages()
         {
@@ -146,6 +162,21 @@ namespace StepVerse.Tests
                 Assert.That(GameObject.Find("Outside top 20"), Is.Null);
             }
 
+            var boardButton = GameObject.Find("Leaderboard").GetComponent<Button>();
+            var boardPanel = GameObject.Find("Leaderboard overlay");
+            var boardClose = GameObject.Find("Close leaderboard").GetComponent<Button>();
+            for (int i = 0; i < 3; i++)
+            {
+                boardClose.onClick.Invoke();
+                Assert.That(boardPanel.activeInHierarchy, Is.False);
+                boardButton.onClick.Invoke();
+                Assert.That(boardPanel.activeInHierarchy, Is.True, "Leaderboard reopen " + i);
+                var rankStatus = GameObject.Find("Leaderboard status");
+                Assert.That(rankStatus, Is.Not.Null, "Ranking status on reopen " + i);
+                Assert.That(rankStatus.GetComponent<TMP_Text>().text, Is.EqualTo("Top 20 · Local preview"));
+                GameObject.Find("Monthly").GetComponent<Button>().onClick.Invoke();
+                Assert.That(GameObject.Find("Rank row 1"), Is.Not.Null);
+            }
             var leaderboard = GameObject.Find("Leaderboard overlay").GetComponent<JourneyLeaderboardPanel>();
             var scores = new LeagueEntry[25];
             for (int i = 0; i < scores.Length; i++)
@@ -199,6 +230,9 @@ namespace StepVerse.Tests
             form.Find("Close account form").GetComponent<Button>().onClick.Invoke();
             GameObject.Find("Close settings").GetComponent<Button>().onClick.Invoke();
             Assert.That(GameObject.Find("Settings panel"), Is.Null);
+            GameObject.Find("Settings").GetComponent<Button>().onClick.Invoke();
+            Assert.That(GameObject.Find("Settings panel"), Is.Not.Null);
+            GameObject.Find("Close settings").GetComponent<Button>().onClick.Invoke();
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(
                 "Assets/_Project/Scenes/NextStop/Welcome.unity");
             yield return null;

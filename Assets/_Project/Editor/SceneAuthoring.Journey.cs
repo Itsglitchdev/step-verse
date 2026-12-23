@@ -177,7 +177,7 @@ namespace StepVerse.Editor
                 "rankings", ranking, "accountLabel", link.GetComponentInChildren<TMP_Text>(),
                 "avatarButton", profileButton, "leaderboardButton", board, "settingsButton", preferences,
                 "previous", previous, "next", next, "debugOpen", debugOpen, "debugAdd", add, "debugDay", day, "link", link,
-                "periodButtons", filters, "closeButtons", new[] { closeBoard, closeSettings, debugClose },
+                "periodButtons", filters, "closeButtons", new[] { debugClose },
                 "sound", sound, "music", music, "vibration", vibration, "effects", effects, "soundtrack", audio, "accountForm", account, "signInForm", signInForm, "signIn", signIn, "cloudStatus", cloud, "retryCloudSave", retry, "healthSettings", health, "walkRecap", recapOverlay, "recapDetails", details, "dismissRecap", dismissRecap,
                 "stepConfig", AssetDatabase.LoadAssetAtPath<GameConfig>(Project + "/ScriptableObjects/GameConfig.asset"));
             foreach (var panel in new[] { profileView.gameObject, ranking.gameObject, settings.transform.parent.gameObject, debug.gameObject, content.gameObject })
