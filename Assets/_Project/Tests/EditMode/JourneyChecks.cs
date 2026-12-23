@@ -185,7 +185,7 @@ namespace StepVerse.Tests
             GameObject.Find("Avatar").GetComponent<Button>().onClick.Invoke();
             Assert.That(GameObject.Find("Profile handle").GetComponent<TMP_Text>().text, Is.EqualTo(handle));
             GameObject.Find("Close profile").GetComponent<Button>().onClick.Invoke();
-            Assert.That(GameObject.Find("Steps").GetComponent<TMP_Text>().text, Does.Contain("1,000"));
+            Assert.That(GameObject.Find("Steps").GetComponent<TMP_Text>().text, Is.EqualTo("1k / 10k"));
             Assert.That(GameObject.Find("Page").GetComponent<TMP_Text>().text, Is.EqualTo("2 / 12"));
             PlayerPrefs.DeleteKey("TheNextStop.Welcome.Preview");
             PlayerPrefs.DeleteKey("NextStop.Progress." + name + ".1");

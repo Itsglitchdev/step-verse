@@ -181,13 +181,13 @@ namespace StepVerse
             pageLabel.text = $"{page + 1} / {gates.Length}";
             if (nextGate != null)
                 nextGate.text = unlocked == gates.Length - 1 ? "Story complete" :
-                    page < unlocked ? "Swipe to turn page" : $"Next page at {gates[unlocked + 1]:N0} steps";
+                    page < unlocked ? "Swipe to turn page" : $"Next page at {JourneyIdentity.Compact(gates[unlocked + 1])} steps";
             if (nextGateIcon != null) nextGateIcon.SetActive(page == unlocked && unlocked < gates.Length - 1);
             storyArt.sprite = episode == 0 && page > 0 && cornerInterior != null ? cornerInterior : locations[episode % locations.Length];
             var cover = storyArt.GetComponent<AspectRatioFitter>();
             if (cover != null) cover.aspectRatio = storyArt.sprite.rect.width / storyArt.sprite.rect.height;
             ring.fillAmount = Mathf.Clamp01((float)progress.episodeSteps / Goal);
-            steps.text = $"{progress.episodeSteps:N0} / {Goal:N0}";
+            steps.text = $"{JourneyIdentity.Compact(progress.episodeSteps)} / {JourneyIdentity.Compact(Goal)}";
             coins.text = JourneyIdentity.Compact(progress.Coins);
             if (streak != null) streak.text = progress.CurrentStreak(Now, Goal).ToString();
             if (profileView != null)

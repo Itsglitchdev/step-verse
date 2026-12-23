@@ -12,9 +12,25 @@ namespace StepVerse.Editor
             var shade = Image(parent, rootName, 0, 0, 1, 1, new Color(.035f, .023f, .08f, .65f));
             shade.raycastTarget = true;
             var panel = Image(shade.transform, panelName, .045f, bottom, .955f, top, Color.white);
-            panel.sprite = ImportNextStopSprite("Profile passport");
+            StyleJourneyPassport(panel);
             panel.raycastTarget = true;
             return panel;
+        }
+
+        private static void StyleJourneyPassport(Image panel)
+        {
+            const string name = "Profile passport";
+            panel.sprite = ImportNextStopSprite(name);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(NextStopArt + name + ".png");
+            var border = new Vector4(230, 230, 230, 230);
+            if (importer.spriteBorder != border)
+            {
+                importer.spriteBorder = border;
+                importer.SaveAndReimport();
+                panel.sprite = ImportNextStopSprite(name);
+            }
+            panel.type = UnityEngine.UI.Image.Type.Sliced;
+            panel.pixelsPerUnitMultiplier = 1.8f;
         }
 
         private static Button JourneyClose(Transform parent, string name, Sprite frame, float height)
@@ -104,14 +120,16 @@ namespace StepVerse.Editor
             Text(panel.transform, "Leaderboard title", "Leaderboard", 63, .13f, .865f, .87f, .97f, Cream).fontStyle = FontStyles.Bold;
             close = JourneyClose(panel.transform, "Close leaderboard", frame, .91f);
             var rim = Image(panel.transform, "Period rim", .08f, .78f, .92f, .855f, Gold);
-            RoundWelcomePill(rim, Gold);
+            Round(rim, Gold);
             var selector = Image(rim.transform, "Period selector", .009f, .075f, .991f, .925f, Midnight);
-            RoundWelcomePill(selector, Midnight);
+            Round(selector, Midnight);
             string[] periods = { "Daily", "Weekly", "Monthly" };
             filters = new Button[periods.Length];
             for (int i = 0; i < filters.Length; i++)
                 filters[i] = JourneyButton(selector.transform, periods[i], periods[i],
                     i / 3f + .004f, .02f, (i + 1) / 3f - .004f, .98f);
+            foreach (var tab in filters)
+                tab.image.pixelsPerUnitMultiplier = 1.25f;
 
             var status = Text(panel.transform, "Leaderboard status", "Top 20", 31, .08f, .723f, .92f, .78f, Cream);
             Text(panel.transform, "Rank column", "Rank", 32, .08f, .67f, .23f, .723f, Cream);
@@ -168,7 +186,7 @@ namespace StepVerse.Editor
 
         private static void ConfigureJourneyRankRow(Image row, SerializedProperty references)
         {
-            RoundWelcomePill(row, Color.clear);
+            Round(row, Color.clear);
             var medal = Image(row.transform, "Medal", .032f, .50f, .12f, .50f, Gold);
             medal.sprite = JourneyCircle();
             Square(medal.rectTransform);

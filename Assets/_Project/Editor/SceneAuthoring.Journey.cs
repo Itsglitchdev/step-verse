@@ -81,7 +81,7 @@ namespace StepVerse.Editor
             track.fillOrigin = 2;
             track.fillAmount = 0;
             PutIcon(goal.transform, "Walking shoe", ImportNextStopSprite("Walking shoe"), .20f, .55f, .80f, .91f);
-            var steps = Text(goal.transform, "Steps", "0 / 10,000", 28, .065f, .30f, .935f, .56f, Cream);
+            var steps = Text(goal.transform, "Steps", "0 / 10k", 28, .065f, .30f, .935f, .56f, Cream);
             steps.enableAutoSizing = true; steps.fontSizeMin = 16; steps.fontSizeMax = 28;
             steps.textWrappingMode = TextWrappingModes.NoWrap;
             steps.fontStyle = FontStyles.Bold;
@@ -137,8 +137,7 @@ namespace StepVerse.Editor
             var account = BuildAccountForm(content.transform, "Journey link account", "Link Account", "Link");
             ConfigureConfirmation(account);
             var accountCard = account.transform.Find("Account parchment");
-            accountCard.GetComponent<Image>().sprite = ImportNextStopSprite("Profile passport");
-            accountCard.GetComponent<Image>().type = UnityEngine.UI.Image.Type.Simple;
+            StyleJourneyPassport(accountCard.GetComponent<Image>());
             foreach (var label in accountCard.GetComponentsInChildren<TMP_Text>(true))
                 if (label.gameObject.name == "Heading" || label.gameObject.name == "Account status") label.color = Cream;
             StyleJourneyAction(accountCard.Find("Submit account").GetComponent<Button>());
@@ -177,7 +176,7 @@ namespace StepVerse.Editor
             var shade = Image(parent, "Profile", 0, 0, 1, 1, new Color(.035f, .023f, .08f, .65f));
             shade.raycastTarget = true;
             var card = Image(shade.transform, "Passport panel", .045f, .16f, .955f, .84f, Color.white);
-            card.sprite = ImportNextStopSprite("Profile passport");
+            StyleJourneyPassport(card);
             card.raycastTarget = true;
             Text(card.transform, "Profile heading", "PROFILE", 63, .13f, .865f, .87f, .97f, Cream).fontStyle = FontStyles.Bold;
             var close = JourneyHudButton(card.transform, "Close profile", hud[0], .83f, .96f);
@@ -206,7 +205,9 @@ namespace StepVerse.Editor
             reservation.gameObject.SetActive(false);
 
             var badge = Image(card.transform, "Level badge", .32f, .387f, .68f, .458f, Color.white);
-            badge.sprite = hud[1];
+            Round(badge, Gold);
+            var badgeFace = Image(badge.transform, "Level badge face", .018f, .095f, .982f, .905f, Midnight);
+            Round(badgeFace, Midnight);
             var level = Text(badge.transform, "Profile level", "Level 0", 40, .09f, .09f, .91f, .91f, Cream);
             level.fontStyle = FontStyles.Bold;
             var barBorder = Image(card.transform, "XP border", .13f, .321f, .87f, .378f, Gold);
@@ -223,10 +224,10 @@ namespace StepVerse.Editor
             var shoe = ImportNextStopSprite("Walking shoe");
             var calendar = ImportNextStopSprite("Profile calendar");
             var trophy = icons.Single(icon => icon.name == "Trophy");
-            var lifetime = ProfileStat(card.transform, "Lifetime steps", "Lifetime steps", shoe, hud[0], .055f, .178f, .493f, .310f);
-            var today = ProfileStat(card.transform, "Today steps", "Today's steps", calendar, hud[0], .507f, .178f, .945f, .310f);
-            var current = ProfileStat(card.transform, "Current streak", "Current streak", hud[3], hud[0], .055f, .042f, .493f, .174f);
-            var longest = ProfileStat(card.transform, "Longest streak", "Longest streak", trophy, hud[0], .507f, .042f, .945f, .174f);
+            var lifetime = ProfileStat(card.transform, "Lifetime steps", "Lifetime steps", shoe, .055f, .178f, .493f, .310f);
+            var today = ProfileStat(card.transform, "Today steps", "Today's steps", calendar, .507f, .178f, .945f, .310f);
+            var current = ProfileStat(card.transform, "Current streak", "Current streak", hud[3], .055f, .042f, .493f, .174f);
+            var longest = ProfileStat(card.transform, "Longest streak", "Longest streak", trophy, .507f, .042f, .945f, .174f);
             var view = shade.gameObject.AddComponent<JourneyProfileView>();
             Bind(view, "close", close, "portrait", portrait, "xpFill", xpFill, "handle", handle, "level", level,
                 "lifetime", lifetime, "today", today, "currentStreak", current, "longestStreak", longest,
@@ -234,11 +235,13 @@ namespace StepVerse.Editor
             return view;
         }
 
-        private static TMP_Text ProfileStat(Transform parent, string name, string label, Sprite icon, Sprite frame,
+        private static TMP_Text ProfileStat(Transform parent, string name, string label, Sprite icon,
             float x0, float y0, float x1, float y1)
         {
             var tile = Image(parent, name, x0, y0, x1, y1, Color.white);
-            tile.sprite = frame;
+            Round(tile, Hex(0xB8792F));
+            var face = Image(tile.transform, "Stat card face", .018f, .048f, .982f, .952f, Midnight);
+            Round(face, Midnight);
             PutIcon(tile.transform, "Stat icon", icon, .07f, .16f, .29f, .84f);
             Image(tile.transform, "Divider", .31f, .16f, .319f, .84f, Gold);
             var title = Text(tile.transform, "Stat label", label, 25, .36f, .49f, .86f, .84f, Cream,
@@ -246,7 +249,7 @@ namespace StepVerse.Editor
             title.enableAutoSizing = true;
             title.fontSizeMin = 16;
             title.fontSizeMax = 25;
-            var value = Text(tile.transform, name + " value", "0", 38, .36f, .15f, .86f, .49f, Cream,
+            var value = Text(tile.transform, name + " value", "0", 38, .36f, .15f, .91f, .49f, Cream,
                 TextAlignmentOptions.MidlineRight);
             value.enableAutoSizing = true;
             value.fontSizeMin = 20;
