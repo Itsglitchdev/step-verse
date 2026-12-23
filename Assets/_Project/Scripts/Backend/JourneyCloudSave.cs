@@ -20,7 +20,7 @@ namespace StepVerse
         [Serializable]
         internal sealed class Snapshot
         {
-            public string revision, playerName, tag;
+            public string revision, playerName, tag, sensorDevice;
             public int pronouns;
             public bool reserved;
             public JourneyProgress progress;
@@ -51,7 +51,6 @@ namespace StepVerse
         {
             snapshot.revision = Guid.NewGuid().ToString("N");
             var portable = JsonUtility.FromJson<Snapshot>(JsonUtility.ToJson(snapshot));
-            portable.progress.sensor = null;
             portable.progress.soundOff = portable.progress.musicOff = portable.progress.vibrationOff = false;
             string payload = JsonUtility.ToJson(portable);
 

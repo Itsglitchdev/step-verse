@@ -123,6 +123,32 @@ namespace StepVerse
             }
         }
 
+        public void AddHistoricalSimulatedGoal(DateTime date, int goal)
+        {
+            var day = Today(date);
+            int delta = Math.Max(0, goal - day.steps);
+            day.steps += delta;
+            day.simulatedSteps += delta;
+            lifetimeSteps += delta;
+        }
+
+        public bool ContainsProgressFrom(JourneyProgress previous)
+        {
+            if (previous == null || lifetimeSteps <= previous.lifetimeSteps || episode < previous.episode ||
+                (episode == previous.episode && episodeSteps < previous.episodeSteps)) return false;
+            return previous.days == null || previous.days.All(old => days != null &&
+                days.Any(day => day.date == old.date && day.steps >= old.steps &&
+                    day.steps - day.simulatedSteps >= old.steps - old.simulatedSteps));
+        }
+
+        public int MissingRealStepsForTotal(DateTime date, long measuredSteps)
+        {
+            var day = Today(date);
+            int realSteps = Math.Max(0, day.steps - day.simulatedSteps);
+            long cappedTotal = Math.Clamp(measuredSteps, 0, 20000);
+            return (int)Math.Max(0, cappedTotal - realSteps);
+        }
+
         public int Total(DateTime from, DateTime through, bool realOnly)
         {
             string first = Clock.Key(from), last = Clock.Key(through);

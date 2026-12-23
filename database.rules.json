@@ -2,8 +2,8 @@
   "rules": {
     "nextStopCloudSaves": {
       "$uid": {
-        ".read": "auth != null && auth.uid == $uid && auth.token.email != null",
-        ".write": "auth != null && auth.uid == $uid && auth.token.email != null && newData.exists()",
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid && newData.exists()",
         ".validate": "newData.isString() && newData.val().length <= 500000"
       }
     },

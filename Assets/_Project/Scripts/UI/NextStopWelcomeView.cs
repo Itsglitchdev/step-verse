@@ -43,9 +43,7 @@ namespace StepVerse
         private void Awake()
         {
             string[] args = Environment.GetCommandLineArgs();
-            localPreview = Application.isBatchMode || Array.Exists(args, arg => arg == "-next-stop-preview") ||
-                (Application.isEditor && !PlayerPrefs.HasKey(TicketKey) && !PlayerPrefs.HasKey("TheNextStop.EditorCloudAccount") &&
-                    !Array.Exists(args, arg => arg == "-next-stop-live"));
+            localPreview = Application.isBatchMode || Array.Exists(args, arg => arg == "-next-stop-preview");
 
             for (int i = 0; i < pronounButtons.Length; i++)
             {

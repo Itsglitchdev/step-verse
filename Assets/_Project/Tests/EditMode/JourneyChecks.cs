@@ -52,6 +52,22 @@ namespace StepVerse.Tests
             Assert.That(p.CurrentStreak(date.AddDays(3), 10000), Is.EqualTo(1));
             Assert.That(p.CurrentStreak(date.AddDays(4), 10000), Is.Zero);
             Assert.That(p.LongestStreak(10000), Is.EqualTo(1));
+            var imported = new JourneyProgress();
+            imported.Add(1200, false, date, 10000, 10);
+            imported.Add(500, true, date, 10000, 10);
+            Assert.That(imported.MissingRealStepsForTotal(date, 1600), Is.EqualTo(400));
+            imported.Add(400, false, date, 10000, 10);
+            Assert.That(imported.MissingRealStepsForTotal(date, 1600), Is.Zero);
+            Assert.That(imported.MissingRealStepsForTotal(date, 1300), Is.Zero);
+            Assert.That(imported.MissingRealStepsForTotal(date, 50000), Is.EqualTo(18400));
+            var legacy = new JourneyProgress();
+            legacy.Add(2000, false, date, 10000, 10);
+            legacy.Add(500, true, date, 10000, 10);
+            Assert.That(legacy.ContainsProgressFrom(imported), Is.True);
+            Assert.That(imported.ContainsProgressFrom(legacy), Is.False);
+            var unrelatedDay = new JourneyProgress();
+            unrelatedDay.Add(3500, false, date.AddDays(1), 10000, 10);
+            Assert.That(unrelatedDay.ContainsProgressFrom(imported), Is.False);
         }
 
         [Test]
@@ -197,18 +213,19 @@ namespace StepVerse.Tests
             GameObject.Find("Close profile").GetComponent<Button>().onClick.Invoke();
             Assert.That(GameObject.Find("Steps").GetComponent<TMP_Text>().text, Is.EqualTo("1k / 10k"));
             Assert.That(GameObject.Find("Page").GetComponent<TMP_Text>().text, Is.EqualTo("2 / 12"));
-            var journey = UnityEngine.Object.FindAnyObjectByType<NextStopJourneyView>();
-            typeof(NextStopJourneyView).GetField("preview", System.Reflection.BindingFlags.Instance |
-                System.Reflection.BindingFlags.NonPublic).SetValue(journey, false);
-            Assert.That(journey.CanSimulateFromEditor, Is.True);
-            string savedJourney = PlayerPrefs.GetString("NextStop.Progress." + name + ".1");
             Assert.That(UnityEditor.EditorApplication.ExecuteMenuItem("StepVerse/The Next Stop/Simulate/Add 500 Steps"), Is.True);
             Assert.That(GameObject.Find("Steps").GetComponent<TMP_Text>().text, Is.EqualTo("1.5k / 10k"));
+            var journey = UnityEngine.Object.FindAnyObjectByType<NextStopJourneyView>();
+            typeof(NextStopJourneyView).GetMethod("ShowWalkRecap", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic).Invoke(journey, new object[] { 500, 5L });
+            var recap = GameObject.Find("Walk recap details").GetComponent<TMP_Text>().text;
+            Assert.That(recap, Does.Contain("+500 steps").And.Contain("+5 coins").And.Contain("8.5k steps"));
+            GameObject.Find("Close walk recap").GetComponent<Button>().onClick.Invoke();
             Assert.That(UnityEditor.EditorApplication.ExecuteMenuItem("StepVerse/The Next Stop/Simulate/Complete 3-Day Streak"), Is.True);
             GameObject.Find("Avatar").GetComponent<Button>().onClick.Invoke();
             Assert.That(GameObject.Find("Current streak value").GetComponent<TMP_Text>().text, Is.EqualTo("3 days"));
+            Assert.That(GameObject.Find("Lifetime steps value").GetComponent<TMP_Text>().text, Is.EqualTo("30k"));
             GameObject.Find("Close profile").GetComponent<Button>().onClick.Invoke();
-            Assert.That(PlayerPrefs.GetString("NextStop.Progress." + name + ".1"), Is.EqualTo(savedJourney));
 
             PlayerPrefs.DeleteKey("TheNextStop.Welcome.Preview");
             PlayerPrefs.DeleteKey("NextStop.Progress." + name + ".1");

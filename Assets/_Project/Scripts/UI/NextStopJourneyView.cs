@@ -13,7 +13,7 @@ namespace StepVerse
     /// <summary>Owns the authored journey screen, local story save and step-counting lifecycle.</summary>
     public sealed class NextStopJourneyView : MonoBehaviour
     {
-        [SerializeField] private GameObject welcome, content, profile, leaderboard, settings, debug;
+        [SerializeField] private GameObject welcome, content, profile, leaderboard, settings, debug, walkRecap;
         [SerializeField] private Image avatar, storyArt, ring, traveler;
         [SerializeField] private JourneyProfileView profileView;
         [SerializeField] private Sprite[] portraits, avatarPortraits, locations, travelerPoses;
@@ -29,10 +29,16 @@ namespace StepVerse
         [SerializeField] private Toggle sound, music, vibration;
         [SerializeField] private AudioSource effects, soundtrack;
         [SerializeField] private AccountFormView accountForm, signInForm;
-        [SerializeField] private Button signIn, retryCloudSave;
-        [SerializeField] private TMP_Text cloudStatus;
-        private bool cloudReady, cloudBusy, cloudDirty, switchingAccount;
-        private string linkedEmail, cloudRevision;
+        [SerializeField] private Button signIn, retryCloudSave, dismissRecap, healthSettings;
+        [SerializeField] private TMP_Text cloudStatus, recapDetails;
+        private bool cloudReady, cloudBusy, cloudDirty, switchingAccount, cloudConflict;
+        private string linkedEmail, cloudRevision, deviceKey;
+        private JourneyProgress legacyProgress;
+        private bool recapOnReading = true;
+        private int walkingAwaySteps;
+        private long walkingAwayCoins;
+        private const string DeviceKey = "NextStop.SensorDevice";
+        private const string PreferencesKey = "NextStop.DeviceSettings";
         private double nextCloudSave;
         [SerializeField] private GameConfig stepConfig;
         [SerializeField] private int[] gates = { 0, 1000, 1500, 2500, 3500, 4500, 5500, 6500, 7500, 8500, 9500, 10000 };
@@ -48,6 +54,11 @@ namespace StepVerse
         private SensorReadingProcessor processor;
 #if UNITY_ANDROID && !UNITY_EDITOR
         private bool sensorStarted;
+        private AndroidJavaObject healthReading;
+        private string healthDay;
+        private double nextHealthRead;
+        private bool healthAvailable;
+        private const string HealthStepPermission = "android.permission.health.READ_STEPS";
 #endif
         private bool focused = true;
         private DateTime Now => DateTime.Now.AddDays(dayOffset);
@@ -58,13 +69,17 @@ namespace StepVerse
             bots = new BotModel(stepConfig.Rules.pivot, stepConfig.ItemCatalog?.items ?? Array.Empty<ItemDefinition>());
             avatarButton.onClick.AddListener(() => { Refresh(); profile.SetActive(true); Click(); });
             leaderboardButton.onClick.AddListener(() => { leaderboard.SetActive(true); SelectPeriod(0); Click(); });
-            settingsButton.onClick.AddListener(() => { settings.SetActive(true); Click(); if (!preview && !offline) _ = RefreshAccountState(); });
+            settingsButton.onClick.AddListener(() => { settings.SetActive(true); Click(); if (!preview) _ = RefreshAccountState(); });
             previous.onClick.AddListener(() => TurnPage(-1));
             next.onClick.AddListener(() => TurnPage(1));
             if (pageSwipe != null) pageSwipe.Turn += TurnPage;
             if (panelSwipe != null) panelSwipe.Turn += TurnPage;
             debugOpen.onClick.AddListener(() => debug.SetActive(!debug.activeSelf));
+#if UNITY_EDITOR
+            debugAdd.onClick.AddListener(() => SimulateStepsFromEditor(500));
+#else
             debugAdd.onClick.AddListener(() => Credit(500, true));
+#endif
             debugDay.onClick.AddListener(() => { dayOffset++; if (progress.AdvanceIfReady(Now, Goal, JourneyStories.Stories.Length)) page = 0; Refresh(); Save(); });
             foreach (var button in closeButtons)
                 button.onClick.AddListener(() => button.transform.parent.gameObject.SetActive(false));
@@ -79,9 +94,14 @@ namespace StepVerse
             if (accountForm != null) link.onClick.AddListener(OpenAccount);
             if (signIn != null && signInForm != null) signIn.onClick.AddListener(() => ShowRestore(signInForm));
             if (retryCloudSave != null) retryCloudSave.onClick.AddListener(RetryCloudSave);
+            if (dismissRecap != null) dismissRecap.onClick.AddListener(() => walkRecap.SetActive(false));
+            if (healthSettings != null) healthSettings.onClick.AddListener(OpenHealthSettings);
         }
 
-        public void Open(string name, int choice, string userId, bool local, bool disconnected = false, string tag = null, bool reserved = false)
+        public void Open(string name, int choice, string userId, bool local, bool disconnected = false, string tag = null, bool reserved = false) =>
+            Open(name, choice, userId, local, disconnected, tag, reserved, null);
+
+        private void Open(string name, int choice, string userId, bool local, bool disconnected, string tag, bool reserved, JourneyCloudSave.Snapshot restored)
         {
             if (active) return;
             player = name;
@@ -92,11 +112,29 @@ namespace StepVerse
             preview = local;
             offline = disconnected;
             saveKey = "NextStop.Progress." + (string.IsNullOrEmpty(uid) ? player + "." + choice : uid);
-            progress = JsonUtility.FromJson<JourneyProgress>(PlayerPrefs.GetString(saveKey, "{}")) ?? new JourneyProgress();
+            deviceKey = PlayerPrefs.GetString(DeviceKey, "");
+            if (string.IsNullOrEmpty(deviceKey))
+            {
+                deviceKey = Guid.NewGuid().ToString("N");
+                PlayerPrefs.SetString(DeviceKey, deviceKey);
+                PlayerPrefs.Save();
+            }
+            legacyProgress = PlayerPrefs.HasKey(saveKey)
+                ? JsonUtility.FromJson<JourneyProgress>(PlayerPrefs.GetString(saveKey)) : null;
+            progress = restored?.progress ?? (preview ? legacyProgress : null) ?? new JourneyProgress();
+            if (!preview)
+            {
+                var preferences = PlayerPrefs.HasKey(PreferencesKey)
+                    ? JsonUtility.FromJson<DevicePreferences>(PlayerPrefs.GetString(PreferencesKey)) : null;
+                progress.soundOff = preferences?.soundOff ?? legacyProgress?.soundOff ?? false;
+                progress.musicOff = preferences?.musicOff ?? legacyProgress?.musicOff ?? false;
+                progress.vibrationOff = preferences?.vibrationOff ?? legacyProgress?.vibrationOff ?? false;
+                if (restored?.sensorDevice != deviceKey) progress.sensor = new SavedSensorReading();
+            }
             progress.days ??= new List<JourneyDay>();
             progress.sensor ??= new SavedSensorReading();
             progress.episode = Mathf.Clamp(progress.episode, 0, JourneyStories.Stories.Length - 1);
-            progress.AdvanceIfReady(Now, Goal, JourneyStories.Stories.Length);
+            if (progress.AdvanceIfReady(Now, Goal, JourneyStories.Stories.Length) && !preview) cloudDirty = true;
             page = progress.Page(gates);
             avatar.sprite = avatarPortraits != null && avatarPortraits.Length == portraits.Length ? avatarPortraits[choice] : portraits[choice];
             if (traveler != null) traveler.sprite = travelerPoses[choice];
@@ -108,52 +146,92 @@ namespace StepVerse
             music.SetIsOnWithoutNotify(!progress.musicOff);
             vibration.SetIsOnWithoutNotify(!progress.vibrationOff);
             vibration.interactable = Application.isMobilePlatform;
-            link.interactable = accountForm != null;
+            linkedEmail = string.IsNullOrEmpty(uid) ? "" : PlayerPrefs.GetString("NextStop.LinkedEmail." + uid, "");
+            link.gameObject.SetActive(string.IsNullOrEmpty(linkedEmail));
+            link.interactable = preview && accountForm != null;
             accountLabel.text = "Link Account";
-            SetCloudStatus("Guest · progress saved on this device");
+            SetCloudStatus(preview ? "Editor preview" : AccountStatus("Connecting to cloud…"));
             ApplyAudio();
-            StartSensor();
+            if (preview || restored != null) StartSensor();
             Refresh();
             if (signIn != null) signIn.interactable = signInForm != null;
-            if (!preview && !offline) _ = RefreshAccountState();
+            if (!preview && restored == null) _ = RefreshAccountState();
         }
 
-        private bool temporaryDebugSession;
+        [Serializable]
+        private sealed class DevicePreferences
+        {
+            public bool soundOff, musicOff, vibrationOff;
+        }
+
 #if UNITY_EDITOR
-        public bool CanSimulateFromEditor => active && !switchingAccount &&
-            (temporaryDebugSession || (accountForm?.gameObject.activeSelf != true && signInForm?.gameObject.activeSelf != true));
+        public bool CanSimulateFromEditor => active && !switchingAccount && !cloudBusy &&
+            accountForm?.gameObject.activeSelf != true && signInForm?.gameObject.activeSelf != true;
 
-        public void SimulateStepsFromEditor(int steps)
+        public async void SimulateStepsFromEditor(int steps)
         {
-            if (!CanSimulateFromEditor || steps <= 0) return;
-            BeginTemporaryDebugSession();
+            if (!CanSimulateFromEditor || steps <= 0 || !await EnableCloudSimulation()) return;
             Credit(steps, true);
+            await SaveCloud();
         }
 
-        public void SimulateStreakFromEditor(int days)
+        public async void SimulateStreakFromEditor(int days)
         {
-            if (!CanSimulateFromEditor || days <= 0) return;
-            BeginTemporaryDebugSession();
-            for (int i = 0; i < days; i++)
+            if (!CanSimulateFromEditor || days <= 0 || !await EnableCloudSimulation()) return;
+            for (int i = days - 1; i > 0; i--)
+                progress.AddHistoricalSimulatedGoal(Now.AddDays(-i), Goal);
+            Credit(Math.Max(0, Goal - progress.Today(Now).steps), true);
+            Save();
+            Refresh();
+            await SaveCloud();
+        }
+
+        private async Task<bool> EnableCloudSimulation()
+        {
+            if (Application.isBatchMode && preview) return true;
+            if (preview)
             {
-                if (i > 0)
+                cloudBusy = true;
+                try
                 {
-                    dayOffset++;
-                    if (progress.AdvanceIfReady(Now, Goal, JourneyStories.Stories.Length)) page = 0;
+                    var auth = await NextStopWelcomeView.InitializeAuth();
+                    var user = auth.CurrentUser ?? (await auth.SignInAnonymouslyAsync()).User;
+                    if (this == null || user == null) return false;
+                    if (!user.IsAnonymous)
+                    {
+                        SetCloudStatus("Sign in to the linked journey before adding steps.");
+                        return false;
+                    }
+                    await JourneyCloudSave.Read(user);
+                    if (this == null) return false;
+                    PromotePreview(user);
                 }
-                Credit(Math.Max(0, Goal - progress.Today(Now).steps), true);
+                catch (Exception)
+                {
+                    if (this != null) SetCloudStatus("Connect to Firebase before adding test steps.");
+                    return false;
+                }
+                finally { cloudBusy = false; }
             }
+
+            if (!cloudReady) await RefreshAccountState();
+            source.text = "SIMULATED · cloud test";
+            return cloudReady;
         }
 
-        private void BeginTemporaryDebugSession()
-        {
-            temporaryDebugSession = true;
-            source.text = "SIMULATED · temporary Editor session";
-            link.interactable = false;
-            if (signIn != null) signIn.interactable = false;
-            SetCloudStatus("Temporary Editor progress");
-        }
 #endif
+
+        private void PromotePreview(FirebaseUser user)
+        {
+            uid = user.UserId;
+            saveKey = "NextStop.Progress." + uid;
+            preview = false;
+            offline = false;
+            legacyProgress = progress;
+            debugOpen.gameObject.SetActive(false);
+            var tag = displayHandle.Substring(displayHandle.LastIndexOf('#') + 1);
+            NextStopWelcomeView.RememberAccount(player, pronoun, uid, tag, handleReserved);
+        }
 
         private void StartSensor()
         {
@@ -173,8 +251,13 @@ namespace StepVerse
         private void Update()
         {
             if (!active || switchingAccount) return;
-            if (cloudReady && cloudDirty && !cloudBusy && Time.unscaledTimeAsDouble >= nextCloudSave)
-                _ = SaveCloud();
+            if (!preview && !cloudBusy && Time.unscaledTimeAsDouble >= nextCloudSave)
+            {
+                nextCloudSave = Time.unscaledTimeAsDouble + 10;
+                if (!cloudReady && !cloudConflict) _ = RefreshAccountState();
+                else if (cloudDirty) _ = SaveCloud();
+            }
+            if (!preview && !cloudReady) return;
             if (refreshedDay != Clock.Key(Now))
             {
                 if (progress.AdvanceIfReady(Now, Goal, JourneyStories.Stories.Length)) page = 0;
@@ -182,6 +265,7 @@ namespace StepVerse
                 Save();
             }
 #if UNITY_ANDROID && !UNITY_EDITOR
+            PollHealthSteps();
             if (sensor != null && sensor.IsAvailable)
             {
                 if (!sensorStarted && (sensor.Api < stepConfig.Rules.pivot.androidPermissionApi ||
@@ -189,14 +273,15 @@ namespace StepVerse
                     sensorStarted = sensor.Start();
                 if (sensorStarted && sensor.Take(out long total, out double timestamp))
                 {
-                    var result = processor.Process(Clock.Key(Now), total, timestamp, focused);
-                    Credit(result.AcceptedDelta, false);
+                    var result = processor.Process(Clock.Key(Now), total, timestamp, focused && !recapOnReading);
+                    if (!healthAvailable && (result.AcceptedDelta > 0 || healthReading == null))
+                        CreditWalkingSteps(result.AcceptedDelta);
                     Save();
                 }
-                source.text = sensorStarted ? "REAL STEPS" : "Allow activity permission";
+                if (!healthAvailable) source.text = sensorStarted ? "REAL STEPS" : "Allow activity permission";
             }
 #endif
-            if (!temporaryDebugSession && !preview && !offline && handleReserved && Time.unscaledTimeAsDouble >= nextPublish)
+            if (!preview && !offline && handleReserved && Time.unscaledTimeAsDouble >= nextPublish)
             {
                 nextPublish = Time.unscaledTimeAsDouble + 15;
                 _ = PublishScores();
@@ -206,14 +291,32 @@ namespace StepVerse
         private void OnApplicationFocus(bool focus)
         {
             focused = focus;
-            if (!active || focus) return;
+            if (!active) return;
+            if (focus)
+            {
+                recapOnReading = true;
+#if UNITY_ANDROID && !UNITY_EDITOR
+                nextHealthRead = 0;
+#endif
+                if (!preview && !cloudReady && !cloudConflict) _ = RefreshAccountState();
+                return;
+            }
             Save();
             _ = SaveCloud();
         }
-        private void OnDestroy() { sensor?.Dispose(); if (active) Save(); }
+        private void OnDestroy()
+        {
+            sensor?.Dispose();
+#if UNITY_ANDROID && !UNITY_EDITOR
+            healthReading?.Dispose();
+#endif
+            if (active) Save();
+        }
 
         private void Credit(int delta, bool simulated)
         {
+            if (!preview && !cloudReady) return;
+            if (delta <= 0) return;
             int oldEpisode = progress.episode, oldPage = progress.Page(gates);
             progress.Add(delta, simulated, Now, Goal, JourneyStories.Stories.Length);
             int unlocked = progress.Page(gates);
@@ -304,13 +407,111 @@ namespace StepVerse
 
         private void Save()
         {
-#if UNITY_EDITOR
-            if (temporaryDebugSession) return;
-#endif
-            PlayerPrefs.SetString(saveKey, JsonUtility.ToJson(progress));
+            if (preview) PlayerPrefs.SetString(saveKey, JsonUtility.ToJson(progress));
+            else
+            {
+                PlayerPrefs.SetString(PreferencesKey, JsonUtility.ToJson(new DevicePreferences
+                {
+                    soundOff = progress.soundOff, musicOff = progress.musicOff, vibrationOff = progress.vibrationOff
+                }));
+                cloudDirty = true;
+            }
             PlayerPrefs.Save();
-            cloudDirty = true;
         }
+
+        private void ShowWalkRecap(int stepsAdded, long coinsAdded)
+        {
+            if (stepsAdded <= 0 || walkRecap == null) return;
+            int remaining = Math.Max(0, Goal - progress.Today(Now).steps);
+            recapDetails.text = $"+{JourneyIdentity.Compact(stepsAdded)} steps\n+{JourneyIdentity.Compact(coinsAdded)} coins\n" +
+                (remaining == 0 ? "Daily goal complete!" : $"{JourneyIdentity.Compact(remaining)} steps to your daily goal");
+            walkRecap.SetActive(true);
+        }
+
+        private void OpenHealthSettings()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (sensor == null || sensor.Api < 34)
+            {
+                SetCloudStatus(AccountStatus("Health Connect step import requires Android 14 or later."));
+                return;
+            }
+            if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(HealthStepPermission))
+            {
+                UnityEngine.Android.Permission.RequestUserPermission(HealthStepPermission);
+                return;
+            }
+            try
+            {
+                using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
+                using var intent = new AndroidJavaObject("android.content.Intent", "android.health.connect.action.MANAGE_HEALTH_PERMISSIONS");
+                intent.Call<AndroidJavaObject>("putExtra", "android.intent.extra.PACKAGE_NAME", activity.Call<string>("getPackageName")).Dispose();
+                activity.Call("startActivity", intent);
+            }
+            catch (AndroidJavaException) { SetCloudStatus(AccountStatus("Health Connect is unavailable on this device.")); }
+#else
+            SetCloudStatus(AccountStatus("Health Connect step import is available on Android 14 or later."));
+#endif
+        }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        private void PollHealthSteps()
+        {
+            if (!focused || sensor == null || sensor.Api < 34) return;
+            if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(HealthStepPermission))
+            {
+                healthAvailable = false;
+                return;
+            }
+            try
+            {
+                if (healthReading != null)
+                {
+                    long total = healthReading.Call<long>("result");
+                    if (total == -1 && Time.unscaledTimeAsDouble < nextHealthRead) return;
+                    healthReading.Dispose();
+                    healthReading = null;
+                    healthAvailable = total >= 0 && healthDay == Clock.Key(Now);
+                    if (healthAvailable)
+                    {
+                        source.text = "REAL STEPS · Health Connect";
+                        CreditWalkingSteps(progress.MissingRealStepsForTotal(Now, total));
+                    }
+                }
+                if (Time.unscaledTimeAsDouble < nextHealthRead) return;
+                nextHealthRead = Time.unscaledTimeAsDouble + 30;
+                using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
+                healthReading = new AndroidJavaObject("com.saurav.stepverse.JourneyHealthSteps", activity);
+                healthDay = Clock.Key(Now);
+                healthReading.Call("read", new DateTimeOffset(Now.Date).ToUnixTimeMilliseconds(),
+                    new DateTimeOffset(Now).ToUnixTimeMilliseconds());
+            }
+            catch (AndroidJavaException)
+            {
+                healthReading?.Dispose();
+                healthReading = null;
+                healthAvailable = false;
+            }
+        }
+
+        private void CreditWalkingSteps(int delta)
+        {
+            int before = progress.Today(Now).steps;
+            long coinsBefore = progress.Coins;
+            Credit(delta, false);
+            if (focused && !recapOnReading) return;
+            walkingAwaySteps += progress.Today(Now).steps - before;
+            walkingAwayCoins += progress.Coins - coinsBefore;
+            if (!focused) return;
+            recapOnReading = false;
+            ShowWalkRecap(walkingAwaySteps, walkingAwayCoins);
+            walkingAwaySteps = 0;
+            walkingAwayCoins = 0;
+        }
+#endif
+
         private void Click() { if (effects != null && !progress.soundOff) effects.Play(); }
         private void ApplyAudio() { if (soundtrack != null) { if (progress.musicOff) soundtrack.Stop(); else if (!soundtrack.isPlaying) soundtrack.Play(); } }
 
@@ -330,8 +531,7 @@ namespace StepVerse
                 var root = await Database();
                 for (int i = 0; i < 3; i++)
                 {
-                    if (temporaryDebugSession) return;
-                    int score = progress.Total(PeriodStart(i), Now, true);
+                            int score = progress.Total(PeriodStart(i), Now, true);
                     await root.Child(PeriodPath(i)).Child(uid).SetValueAsync(new Dictionary<string, object>
                     { ["name"] = displayHandle, ["steps"] = score, ["pronoun"] = pronoun });
                 }
@@ -355,9 +555,9 @@ namespace StepVerse
             var entries = new List<LeagueEntry>();
             const string localId = "local-player";
             string playerId = string.IsNullOrEmpty(uid) ? localId : uid;
-            bool online = !temporaryDebugSession && !preview && !offline && handleReserved;
+            bool online = !preview && !offline && cloudReady && handleReserved;
             if (online) rankings.Show(Array.Empty<LeagueEntry>(), 0, "Loading…");
-            string message = online ? "" : temporaryDebugSession ? "Temporary simulation" : preview ? "Local preview" : "Offline";
+            string message = online ? "" : preview ? "Local preview" : "Offline";
             if (online)
             {
                 try
@@ -420,49 +620,89 @@ namespace StepVerse
 
         private async Task RefreshAccountState()
         {
-            if (temporaryDebugSession || cloudBusy || switchingAccount) return;
+            if (cloudBusy || switchingAccount || preview || cloudConflict) return;
             cloudBusy = true;
             try
             {
                 var auth = await NextStopWelcomeView.InitializeAuth();
                 var user = auth.CurrentUser;
-                if (this == null || temporaryDebugSession || user == null || user.UserId != uid) return;
-                link.interactable = user.IsAnonymous;
-                if (user.IsAnonymous)
+                if (this == null) return;
+                if (user == null || user.UserId != uid)
                 {
-                    SetCloudStatus("Guest · progress saved on this device");
+                    SetCloudStatus(AccountStatus("Sign in to reconnect to cloud"));
                     return;
                 }
-                if (cloudReady) return;
-                ShowLinked(user.Email);
+                offline = false;
+                if (user.IsAnonymous)
+                {
+                    link.gameObject.SetActive(true);
+                    link.interactable = cloudReady && accountForm != null;
+                }
+                else ShowLinked(user.Email);
+                if (cloudReady)
+                {
+                    SetCloudStatus(AccountStatus(cloudDirty ? "Cloud save pending" : "Saved to cloud"));
+                    return;
+                }
+
                 var remote = await JourneyCloudSave.Read(user);
-                if (this == null || temporaryDebugSession) return;
-                if (remote != null && remote.progress.lifetimeSteps > progress.lifetimeSteps)
-                    RestoreProgress(remote);
+                if (this == null) return;
                 cloudRevision = remote?.revision;
-                cloudReady = cloudDirty = true;
-                SetCloudStatus(linkedEmail + " · Saving…");
+                var initial = remote ?? new JourneyCloudSave.Snapshot
+                {
+                    playerName = player, pronouns = pronoun,
+                    tag = displayHandle.Substring(displayHandle.LastIndexOf('#') + 1), reserved = handleReserved,
+                    sensorDevice = deviceKey, progress = legacyProgress ?? progress
+                };
+                bool migrateLegacy = remote != null && legacyProgress != null &&
+                    legacyProgress.ContainsProgressFrom(remote.progress);
+                if (migrateLegacy)
+                {
+                    initial.progress = legacyProgress;
+                    initial.sensorDevice = deviceKey;
+                }
+                cloudReady = true;
+                RestoreProgress(initial);
+                cloudDirty = remote == null || migrateLegacy || cloudDirty;
+                if (remote != null && !migrateLegacy) RemoveMigratedProgress();
+                if (user.IsAnonymous)
+                {
+                    link.gameObject.SetActive(true);
+                    link.interactable = accountForm != null;
+                }
+                else ShowLinked(user.Email);
+                SetCloudStatus(AccountStatus(cloudDirty ? "Saving…" : "Saved to cloud"));
             }
-            catch (Exception) { if (this != null) SetCloudStatus("Cloud unavailable · progress saved on this device"); }
+            catch (Exception) { if (this != null) SetCloudStatus(AccountStatus("Cloud unavailable · retry")); }
             finally
             {
                 cloudBusy = false;
-                if (this != null && retryCloudSave != null)
-                    retryCloudSave.gameObject.SetActive(!temporaryDebugSession && cloudReady && cloudDirty);
+                UpdateRetryVisibility();
             }
         }
+
+        private string AccountStatus(string status) =>
+            string.IsNullOrEmpty(linkedEmail) ? status : linkedEmail + " · " + status;
 
         private void ShowLinked(string email)
         {
             linkedEmail = email ?? "";
             link.interactable = false;
-            accountLabel.text = "Account linked";
-            SetCloudStatus(linkedEmail);
+            link.gameObject.SetActive(false);
+            PlayerPrefs.SetString("NextStop.LinkedEmail." + uid, linkedEmail);
+            PlayerPrefs.Save();
+        }
+
+        private void RemoveMigratedProgress()
+        {
+            if (!PlayerPrefs.HasKey(saveKey)) return;
+            PlayerPrefs.DeleteKey(saveKey);
+            PlayerPrefs.Save();
         }
 
         private async Task SaveCloud()
         {
-            if (temporaryDebugSession || cloudBusy || !cloudReady || !cloudDirty || switchingAccount) return;
+            if (cloudBusy || !cloudReady || !cloudDirty || switchingAccount) return;
             cloudBusy = true;
             cloudDirty = false;
             nextCloudSave = Time.unscaledTimeAsDouble + 10;
@@ -470,60 +710,58 @@ namespace StepVerse
             {
                 var auth = await NextStopWelcomeView.InitializeAuth();
                 var user = auth.CurrentUser;
-                if (this == null || temporaryDebugSession) return;
-                if (user == null || user.UserId != uid || user.IsAnonymous)
-                    throw new InvalidOperationException("Linked session unavailable.");
+                if (this == null) return;
+                if (user == null || user.UserId != uid)
+                    throw new InvalidOperationException("Cloud session unavailable.");
                 var snapshot = new JourneyCloudSave.Snapshot
                 {
                     playerName = player, pronouns = pronoun, tag = displayHandle.Substring(displayHandle.LastIndexOf('#') + 1),
-                    reserved = handleReserved, progress = progress
+                    reserved = handleReserved, sensorDevice = deviceKey, progress = progress
                 };
                 string revision = await JourneyCloudSave.Write(user, snapshot, cloudRevision);
-                if (this == null || temporaryDebugSession) return;
+                if (this == null) return;
                 if (revision == null)
                 {
                     cloudReady = false;
-                    SetCloudStatus(linkedEmail + " · Newer cloud save exists. Sign In to restore it.");
+                    cloudConflict = true;
+                    SetCloudStatus(AccountStatus("Newer cloud save exists · Retry to load it"));
                     return;
                 }
                 cloudRevision = revision;
-                SetCloudStatus(linkedEmail + (cloudDirty ? " · Saving…" : " · Saved to cloud"));
+                RemoveMigratedProgress();
+                SetCloudStatus(AccountStatus(cloudDirty ? "Saving…" : "Saved to cloud"));
             }
             catch (Exception)
             {
                 cloudDirty = true;
-                if (this != null) SetCloudStatus(linkedEmail + " · Cloud save pending");
+                if (this != null) SetCloudStatus(AccountStatus("Cloud save pending"));
             }
             finally
             {
                 cloudBusy = false;
-                if (this != null && retryCloudSave != null)
-                    retryCloudSave.gameObject.SetActive(!temporaryDebugSession && cloudReady && cloudDirty);
+                UpdateRetryVisibility();
             }
         }
 
         private void RestoreProgress(JourneyCloudSave.Snapshot snapshot)
         {
-            var restored = snapshot.progress;
-            restored.soundOff = progress?.soundOff ?? false;
-            restored.musicOff = progress?.musicOff ?? false;
-            restored.vibrationOff = progress?.vibrationOff ?? false;
-            restored.sensor = new SavedSensorReading();
             sensor?.Dispose();
             sensor = null;
 #if UNITY_ANDROID && !UNITY_EDITOR
             sensorStarted = false;
+            healthReading?.Dispose();
+            healthReading = null;
+            healthAvailable = false;
+            nextHealthRead = 0;
 #endif
-            progress = restored;
-            Save();
             active = false;
             dayOffset = 0;
-            Open(snapshot.playerName, snapshot.pronouns, uid, false, false, snapshot.tag, snapshot.reserved);
+            Open(snapshot.playerName, snapshot.pronouns, uid, false, false, snapshot.tag, snapshot.reserved, snapshot);
         }
 
         public void ShowRestore(AccountFormView form)
         {
-            if (temporaryDebugSession || form == null) return;
+            if (form == null) return;
             form.Open(async (email, password) =>
             {
                 if (cloudBusy) throw new InvalidOperationException("Cloud save in progress.");
@@ -538,11 +776,12 @@ namespace StepVerse
                     saveKey = "NextStop.Progress." + uid;
                     NextStopWelcomeView.RememberAccount(snapshot.playerName, snapshot.pronouns, uid, snapshot.tag, snapshot.reserved);
                     cloudRevision = snapshot.revision;
+                    cloudConflict = false;
                     cloudReady = true;
                     RestoreProgress(snapshot);
                     cloudDirty = false;
                     ShowLinked(user.Email);
-                    SetCloudStatus(linkedEmail + " · Saved to cloud");
+                    SetCloudStatus(AccountStatus("Saved to cloud"));
                     return true;
                 }
                 finally { switchingAccount = false; }
@@ -554,14 +793,23 @@ namespace StepVerse
         private void SetCloudStatus(string message)
         {
             if (cloudStatus != null) cloudStatus.text = message;
-            if (retryCloudSave != null)
-                retryCloudSave.gameObject.SetActive(!temporaryDebugSession && cloudReady && cloudDirty && !cloudBusy);
+            UpdateRetryVisibility();
+        }
+
+        private void UpdateRetryVisibility()
+        {
+            if (this != null && retryCloudSave != null)
+                retryCloudSave.gameObject.SetActive(!preview && !cloudBusy && (!cloudReady || cloudDirty));
         }
 
         private void RetryCloudSave()
         {
             if (cloudReady) _ = SaveCloud();
-            else _ = RefreshAccountState();
+            else
+            {
+                cloudConflict = false;
+                _ = RefreshAccountState();
+            }
         }
 
         private static async Task ResetPassword(string email)
@@ -572,31 +820,21 @@ namespace StepVerse
 
         private void OpenAccount()
         {
-            if (temporaryDebugSession) return;
             accountForm.Open(async (email, password) =>
             {
                 var auth = await NextStopWelcomeView.InitializeAuth();
                 var user = auth.CurrentUser;
                 if (preview && user == null) user = (await auth.SignInAnonymouslyAsync()).User;
-                if (user == null || (!preview && user.UserId != uid) || !user.IsAnonymous)
+                if (user == null || (!preview && (!cloudReady || user.UserId != uid)) || !user.IsAnonymous)
                     throw new InvalidOperationException("Guest sign-in required.");
                 using var credential = EmailAuthProvider.GetCredential(email, password);
                 await user.LinkWithCredentialAsync(credential);
                 try { await user.TokenAsync(true); }
                 catch (Exception) { Debug.LogWarning("Cloud authorization refresh will retry."); }
-                if (preview)
-                {
-                    uid = user.UserId;
-                    saveKey = "NextStop.Progress." + uid;
-                    preview = false;
-                    offline = false;
-                    debugOpen.gameObject.SetActive(false);
-                    var tag = displayHandle.Substring(displayHandle.LastIndexOf('#') + 1);
-                    NextStopWelcomeView.RememberAccount(player, pronoun, uid, tag, handleReserved);
-                    Save();
-                }
+                if (preview) PromotePreview(user);
                 ShowLinked(email);
-                cloudReady = cloudDirty = true;
+                if (!cloudReady) await RefreshAccountState();
+                cloudDirty = true;
                 await SaveCloud();
                 return true;
             }, "Account linked. See Settings for cloud save status.", "Could not link. Check your details and connection.",

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
     <application>
         <meta-data android:name="unityplayer.SkipPermissionsDialog" android:value="true" />
@@ -15,5 +16,15 @@
             <meta-data android:name="unityplayer.UnityActivity" android:value="true" />
             <meta-data android:name="android.app.lib_name" android:value="game" />
         </activity>
+        <activity android:name="com.saurav.stepverse.JourneyHealthPermissionsActivity" android:exported="false" />
+        <activity-alias android:name="com.saurav.stepverse.ViewHealthPermissionUsage"
+                        android:targetActivity="com.saurav.stepverse.JourneyHealthPermissionsActivity"
+                        android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+                        android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>
