@@ -112,6 +112,7 @@ namespace StepVerse.Editor
             var wash = root.Find("Midnight wash");
             if (wash != null) { wash.SetParent(welcomeGroup, false); wash.SetSiblingIndex(1); }
             var journey = BuildJourney(root, portraits, platform);
+
             Bind(journey, "welcome", welcomeGroup.gameObject);
             var view = root.gameObject.AddComponent<NextStopWelcomeView>();
             Bind(view, "nameField", input, "pronounButtons", buttons, "travelerPortraits", portraits, "portrait", portrait,

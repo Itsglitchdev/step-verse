@@ -9,17 +9,21 @@ namespace StepVerse
     /// <summary>Shows the authored email/password form and clears the password after submission.</summary>
     public sealed class AccountFormView : MonoBehaviour
     {
-        [SerializeField] private Button submit, close;
+        [SerializeField] private Button submit, close, forgotPassword;
         [SerializeField] private TMP_InputField email, password, confirmation;
         [SerializeField] private TMP_Text status;
         private Func<string, string, Task<bool>> action;
         private string successMessage, errorMessage, pendingMessage;
         private bool busy;
         private Action dismissed;
+        private Func<string, Task> reset;
+        private bool needsRestoreConfirmation;
+        private string confirmedEmail;
 
         private void Awake()
         {
             submit.onClick.AddListener(Submit);
+            if (forgotPassword != null) forgotPassword.onClick.AddListener(ResetPassword);
             close.onClick.AddListener(() =>
             {
                 gameObject.SetActive(false);
@@ -27,18 +31,46 @@ namespace StepVerse
             });
         }
 
-        public void Open(Func<string, string, Task<bool>> operation, string success, string error, string pending = "", Action onDismissed = null)
+        public void Open(Func<string, string, Task<bool>> operation, string success, string error, string pending = "", Action onDismissed = null, string initial = "", Func<string, Task> resetPassword = null, bool confirmRestore = false)
         {
             action = operation;
+            reset = resetPassword;
+            needsRestoreConfirmation = confirmRestore;
+            confirmedEmail = null;
+            if (forgotPassword != null) forgotPassword.gameObject.SetActive(reset != null);
             dismissed = onDismissed;
             successMessage = success;
             errorMessage = error;
             pendingMessage = pending;
-            status.text = "";
+            status.text = initial;
             ClearPasswordFields();
             submit.interactable = close.interactable = true;
             SetFieldsInteractable(true);
             gameObject.SetActive(true);
+        }
+
+        private async void ResetPassword()
+        {
+            if (busy || reset == null) return;
+            string address = email.text.Trim();
+            if (!address.Contains("@"))
+            {
+                status.text = "Enter your email first.";
+                return;
+            }
+            busy = true;
+            close.interactable = false;
+            try
+            {
+                await reset(address);
+                status.text = "If this email is registered, check your inbox.";
+            }
+            catch { status.text = "Could not request a reset. Try again."; }
+            finally
+            {
+                busy = false;
+                if (this != null) close.interactable = true;
+            }
         }
 
         private async void Submit()
@@ -52,12 +84,20 @@ namespace StepVerse
                 confirmation.Select();
                 return;
             }
-            ClearPasswordFields();
+
             if (!address.Contains("@") || secret.Length < 6)
             {
                 status.text = "Enter an email and a password of at least 6 characters.";
                 return;
             }
+
+            if (needsRestoreConfirmation && !string.Equals(confirmedEmail, address, StringComparison.OrdinalIgnoreCase))
+            {
+                confirmedEmail = address;
+                status.text = "This replaces the open journey. Tap Restore again to confirm.";
+                return;
+            }
+            ClearPasswordFields();
 
             busy = true;
             submit.interactable = close.interactable = false;

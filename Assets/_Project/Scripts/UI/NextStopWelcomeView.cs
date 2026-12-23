@@ -44,7 +44,8 @@ namespace StepVerse
         {
             string[] args = Environment.GetCommandLineArgs();
             localPreview = Application.isBatchMode || Array.Exists(args, arg => arg == "-next-stop-preview") ||
-                (Application.isEditor && !Array.Exists(args, arg => arg == "-next-stop-live"));
+                (Application.isEditor && !PlayerPrefs.HasKey(TicketKey) && !PlayerPrefs.HasKey("TheNextStop.EditorCloudAccount") &&
+                    !Array.Exists(args, arg => arg == "-next-stop-live"));
 
             for (int i = 0; i < pronounButtons.Length; i++)
             {
@@ -55,6 +56,13 @@ namespace StepVerse
             nameField.onSubmit.AddListener(_ => BeginJourney());
             startEpisode.onClick.AddListener(BeginJourney);
             saved = LoadTicket();
+            if (saved == null && Application.isEditor && !Application.isBatchMode &&
+                !Array.Exists(args, arg => arg == "-next-stop-preview" || arg == "-next-stop-live"))
+            {
+                localPreview = !localPreview;
+                saved = LoadTicket();
+                if (saved == null) localPreview = !localPreview;
+            }
             if (saved != null)
             {
                 nameField.SetTextWithoutNotify(saved.playerName);
@@ -194,6 +202,14 @@ namespace StepVerse
             status.text = localPreview ? "Preview ticket ready." : "Ticket ready.";
             actionLabel.text = "Ticket ready";
             if (journey != null) journey.Open(ticket.playerName, ticket.pronouns, ticket.anonymousUid, localPreview, offline, ticket.tag, ticket.tagReserved);
+        }
+
+        internal static void RememberAccount(string name, int choice, string uid, string tag, bool reserved)
+        {
+            var ticket = new Ticket { playerName = name, pronouns = choice, anonymousUid = uid, tag = tag, tagReserved = reserved };
+            PlayerPrefs.SetString(TicketKey, JsonUtility.ToJson(ticket));
+            if (Application.isEditor) PlayerPrefs.SetInt("TheNextStop.EditorCloudAccount", 1);
+            PlayerPrefs.Save();
         }
 
         private static async Task<bool> RestoreSession(Ticket ticket)

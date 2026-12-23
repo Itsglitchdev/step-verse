@@ -45,7 +45,7 @@ namespace StepVerse
                 rank.text = position.ToString();
                 handle.text = entry.handle;
                 steps.text = JourneyIdentity.Compact(entry.steps);
-                marker.text = isOwn ? "YOU" : entry.sim ? "BOT" : "";
+                marker.text = isOwn ? "YOU" : "";
                 medal.gameObject.SetActive(position <= 3);
                 if (position <= 3)
                     medal.color = position == 1 ? new Color(1f, .68f, .14f) :

@@ -1,5 +1,12 @@
 {
   "rules": {
+    "nextStopCloudSaves": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid && auth.token.email != null",
+        ".write": "auth != null && auth.uid == $uid && auth.token.email != null && newData.exists()",
+        ".validate": "newData.isString() && newData.val().length <= 500000"
+      }
+    },
     "nextStopHandles": {
       "$nameKey": {
         "$tag": {

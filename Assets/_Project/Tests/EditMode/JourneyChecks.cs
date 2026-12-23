@@ -80,6 +80,7 @@ namespace StepVerse.Tests
         {
             EditorSceneManager.OpenScene("Assets/_Project/Scenes/NextStop/Welcome.unity");
             yield return new EnterPlayMode();
+            Assert.That(GameObject.Find("Restore Journey"), Is.Null);
             var name = "QA" + Guid.NewGuid().ToString("N").Substring(0, 8);
             GameObject.Find("Name").GetComponent<TMP_InputField>().text = name;
             GameObject.Find("He / him").GetComponent<Button>().onClick.Invoke();
@@ -125,7 +126,7 @@ namespace StepVerse.Tests
                 var own = Array.Find(panel.GetComponentsInChildren<TMP_Text>(), text => text.name == "Player type" && text.text == "YOU");
                 Assert.That(own, Is.Not.Null);
                 Assert.That(own.transform.parent.Find("Rank steps").GetComponent<TMP_Text>().text, Is.EqualTo("1k"));
-                Assert.That(Array.Exists(panel.GetComponentsInChildren<TMP_Text>(), text => text.text == "BOT"), Is.True);
+                Assert.That(Array.Exists(panel.GetComponentsInChildren<TMP_Text>(), text => text.text == "BOT"), Is.False);
                 Assert.That(GameObject.Find("Outside top 20"), Is.Null);
             }
 
@@ -146,9 +147,17 @@ namespace StepVerse.Tests
 
             GameObject.Find("Settings").GetComponent<Button>().onClick.Invoke();
             Assert.That(GameObject.Find("Settings panel"), Is.Not.Null);
+            var signIn = GameObject.Find("Sign in").GetComponent<Button>();
+            Assert.That(signIn.interactable, Is.True);
+            signIn.onClick.Invoke();
+            Assert.That(GameObject.Find("Journey sign in"), Is.Not.Null);
+            GameObject.Find("Close account form").GetComponent<Button>().onClick.Invoke();
             var sound = GameObject.Find("Sound").GetComponent<Toggle>();
             sound.isOn = false;
-            Assert.That(GameObject.Find("Link account").GetComponent<Button>().interactable, Is.False);
+            var link = GameObject.Find("Link account").GetComponent<Button>();
+            Assert.That(link.interactable, Is.True);
+            link.onClick.Invoke();
+            Assert.That(GameObject.Find("Journey link account"), Is.Not.Null);
             var settingsView = GameObject.Find("Settings overlay");
             Assert.That(settingsView, Is.Not.Null);
             var accountRoot = settingsView.transform.parent.Find("Journey link account");
@@ -179,6 +188,7 @@ namespace StepVerse.Tests
             yield return null;
             Assert.That(GameObject.Find("Journey"), Is.Not.Null);
             Assert.That(GameObject.Find("Welcome setup"), Is.Null);
+            Assert.That(GameObject.Find("Restore Journey"), Is.Null);
             GameObject.Find("Settings").GetComponent<Button>().onClick.Invoke();
             Assert.That(GameObject.Find("Sound").GetComponent<Toggle>().isOn, Is.False);
             GameObject.Find("Close settings").GetComponent<Button>().onClick.Invoke();
@@ -187,6 +197,19 @@ namespace StepVerse.Tests
             GameObject.Find("Close profile").GetComponent<Button>().onClick.Invoke();
             Assert.That(GameObject.Find("Steps").GetComponent<TMP_Text>().text, Is.EqualTo("1k / 10k"));
             Assert.That(GameObject.Find("Page").GetComponent<TMP_Text>().text, Is.EqualTo("2 / 12"));
+            var journey = UnityEngine.Object.FindAnyObjectByType<NextStopJourneyView>();
+            typeof(NextStopJourneyView).GetField("preview", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic).SetValue(journey, false);
+            Assert.That(journey.CanSimulateFromEditor, Is.True);
+            string savedJourney = PlayerPrefs.GetString("NextStop.Progress." + name + ".1");
+            Assert.That(UnityEditor.EditorApplication.ExecuteMenuItem("StepVerse/The Next Stop/Simulate/Add 500 Steps"), Is.True);
+            Assert.That(GameObject.Find("Steps").GetComponent<TMP_Text>().text, Is.EqualTo("1.5k / 10k"));
+            Assert.That(UnityEditor.EditorApplication.ExecuteMenuItem("StepVerse/The Next Stop/Simulate/Complete 3-Day Streak"), Is.True);
+            GameObject.Find("Avatar").GetComponent<Button>().onClick.Invoke();
+            Assert.That(GameObject.Find("Current streak value").GetComponent<TMP_Text>().text, Is.EqualTo("3 days"));
+            GameObject.Find("Close profile").GetComponent<Button>().onClick.Invoke();
+            Assert.That(PlayerPrefs.GetString("NextStop.Progress." + name + ".1"), Is.EqualTo(savedJourney));
+
             PlayerPrefs.DeleteKey("TheNextStop.Welcome.Preview");
             PlayerPrefs.DeleteKey("NextStop.Progress." + name + ".1");
             PlayerPrefs.Save();

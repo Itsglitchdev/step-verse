@@ -119,7 +119,7 @@ namespace StepVerse.Editor
             var profileView = BuildJourneyProfile(content.transform, hud, icons, platform);
 
             var ranking = BuildJourneyLeaderboard(content.transform, hud[0], out var filters, out var closeBoard);
-            var settings = JourneyModal(content.transform, "Settings overlay", "Settings panel", .27f, .73f);
+            var settings = JourneyModal(content.transform, "Settings overlay", "Settings panel", .23f, .77f);
             Text(settings.transform, "Settings title", "Settings", 62, .1f, .82f, .90f, .96f, Cream).fontStyle = FontStyles.Bold;
             var closeSettings = JourneyClose(settings.transform, "Close settings", hud[0], .875f);
             UnityEditor.Events.UnityEventTools.AddBoolPersistentListener(closeBoard.onClick, ranking.gameObject.SetActive, false);
@@ -127,22 +127,26 @@ namespace StepVerse.Editor
             var music = JourneyToggle(settings.transform, "Music", .60f, .77f);
             var sound = JourneyToggle(settings.transform, "Sound", .43f, .60f);
             var vibration = JourneyToggle(settings.transform, "Vibration", .26f, .43f);
-            var link = JourneyButton(settings.transform, "Link account", "Link Account", .17f, .08f, .83f, .21f);
+            var link = JourneyButton(settings.transform, "Link account", "Link Account", .10f, .14f, .55f, .25f);
             StyleJourneyAction(link);
             BuildJourneySettingIcon(Box(link.transform, "Link icon", .10f, .50f, .21f, .50f), "Link");
             var linkLabel = link.GetComponentInChildren<TMP_Text>();
             Place(linkLabel.transform, .22f, 0, .96f, 1);
             linkLabel.fontSizeMax = 37;
             linkLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            var signIn = JourneyButton(settings.transform, "Sign in", "Sign In", .57f, .14f, .90f, .25f);
+            StyleJourneyAction(signIn);
+            var cloud = Text(settings.transform, "Cloud status", "", 26, .08f, .03f, .92f, .135f, Cream);
+            cloud.enableAutoSizing = true;
+            cloud.fontSizeMin = 18;
+            cloud.fontSizeMax = 26;
+            var signInForm = BuildJourneyRestoreForm(content.transform, "Journey sign in", hud[0]);
+            var retry = JourneyButton(settings.transform, "Retry cloud save", "Retry Save", .64f, .045f, .91f, .12f);
+            Place(cloud.transform, .08f, .03f, .62f, .135f);
+            retry.gameObject.SetActive(false);
             var account = BuildAccountForm(content.transform, "Journey link account", "Link Account", "Link");
             ConfigureConfirmation(account);
-            var accountCard = account.transform.Find("Account parchment");
-            StyleJourneyPassport(accountCard.GetComponent<Image>());
-            foreach (var label in accountCard.GetComponentsInChildren<TMP_Text>(true))
-                if (label.gameObject.name == "Heading" || label.gameObject.name == "Account status") label.color = Cream;
-            StyleJourneyAction(accountCard.Find("Submit account").GetComponent<Button>());
-            var accountClose = accountCard.Find("Close account form").GetComponent<Button>();
-            StyleJourneyClose(accountClose, hud[0]);
+            StyleJourneyAccountForm(account, hud[0]);
 
             var debug = JourneyPlate(content.transform, "Debug panel", .12f, .34f, .88f, .61f);
             Text(debug.transform, "Debug title", "Simulated steps", 45, .03f, .74f, .82f, .97f, Cream);
@@ -164,11 +168,33 @@ namespace StepVerse.Editor
                 "avatarButton", profileButton, "leaderboardButton", board, "settingsButton", preferences,
                 "previous", previous, "next", next, "debugOpen", debugOpen, "debugAdd", add, "debugDay", day, "link", link,
                 "periodButtons", filters, "closeButtons", new[] { closeBoard, closeSettings, debugClose },
-                "sound", sound, "music", music, "vibration", vibration, "effects", effects, "soundtrack", audio, "accountForm", account,
+                "sound", sound, "music", music, "vibration", vibration, "effects", effects, "soundtrack", audio, "accountForm", account, "signInForm", signInForm, "signIn", signIn, "cloudStatus", cloud, "retryCloudSave", retry,
                 "stepConfig", AssetDatabase.LoadAssetAtPath<GameConfig>(Project + "/ScriptableObjects/GameConfig.asset"));
             foreach (var panel in new[] { profileView.gameObject, ranking.gameObject, settings.transform.parent.gameObject, debug.gameObject, content.gameObject })
                 panel.SetActive(false);
             return view;
+        }
+
+        private static AccountFormView BuildJourneyRestoreForm(Transform parent, string name, Sprite frame)
+        {
+            var form = BuildAccountForm(parent, name, "Restore Journey", "Restore");
+            StyleJourneyAccountForm(form, frame);
+            var card = form.transform.Find("Account parchment");
+            Place(card.Find("Submit account"), .19f, .25f, .53f, .36f);
+            var forgot = JourneyButton(card, "Forgot password", "Forgot Password", .55f, .25f, .83f, .36f);
+            Bind(form, "forgotPassword", forgot);
+            return form;
+        }
+
+        private static void StyleJourneyAccountForm(AccountFormView form, Sprite frame)
+        {
+            var accountCard = form.transform.Find("Account parchment");
+            StyleJourneyPassport(accountCard.GetComponent<Image>());
+            foreach (var label in accountCard.GetComponentsInChildren<TMP_Text>(true))
+                if (label.gameObject.name == "Heading" || label.gameObject.name == "Account status") label.color = Cream;
+            StyleJourneyAction(accountCard.Find("Submit account").GetComponent<Button>());
+            var accountClose = accountCard.Find("Close account form").GetComponent<Button>();
+            StyleJourneyClose(accountClose, frame);
         }
 
         private static JourneyProfileView BuildJourneyProfile(Transform parent, Sprite[] hud, Sprite[] icons, Sprite platform)
