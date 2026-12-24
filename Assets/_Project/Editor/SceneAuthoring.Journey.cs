@@ -26,6 +26,8 @@ namespace StepVerse.Editor
             crop.aspectRatio = location1.rect.width / location1.rect.height;
             art.raycastTarget = true;
             var swipe = art.gameObject.AddComponent<StoryPageSwipe>();
+            var rainLayer = BuildAtmosphere(content.transform, true, 36, out var rainDrops);
+            var lightLayer = BuildAtmosphere(content.transform, false, 15, out var driftingLights);
             var travelerPath = NextStopArt + "Journey travelers.png";
             ImportNextStopSheet(travelerPath, TravelerNames);
             var travelerAssets = AssetDatabase.LoadAllAssetsAtPath(travelerPath).OfType<Sprite>().ToArray();
@@ -104,6 +106,10 @@ namespace StepVerse.Editor
             var storyText = Text(card.transform, "Story text", "", 42, .105f, .31f, .905f, .68f, Cream,
                 TextAlignmentOptions.MidlineLeft);
             storyText.enableAutoSizing = true; storyText.fontSizeMin = 30; storyText.fontSizeMax = 42;
+            var cornerChoices = Box(card.transform, "Corner Store choice", .105f, .325f, .905f, .535f);
+            var chooseCompany = JourneyButton(cornerChoices, "Offer company", "Offer company", 0, .10f, .485f, .90f);
+            var chooseWarmDrink = JourneyButton(cornerChoices, "Bring a warm drink", "Bring a warm drink", .515f, .10f, 1, .90f);
+            cornerChoices.gameObject.SetActive(false);
             var pageLabel = Text(card.transform, "Page", "1 / 12", 35, .37f, .175f, .63f, .31f, Cream);
             var previous = PageArrow(card.transform, "Previous page", -1, .26f, .175f, .37f, .31f);
             var next = PageArrow(card.transform, "Next page", 1, .63f, .175f, .74f, .31f);
@@ -190,8 +196,9 @@ namespace StepVerse.Editor
             audio.loop = true; audio.volume = .17f;
             Bind(view, "content", content.gameObject, "profile", profileView.gameObject, "profileView", profileView, "leaderboard", ranking.gameObject,
                 "settings", settings.transform.parent.gameObject, "debug", debug.gameObject, "avatar", avatar, "storyArt", art, "ring", track,
-                "portraits", portraits, "avatarPortraits", avatarPortraits, "locations", new[] { location1, location2, platform }, "cornerInterior", interior, "travelerPoses", poses, "traveler", traveler, "coins", coins, "steps", steps,
-                "streak", streak, "storyTitle", title, "storyText", storyText, "pageLabel", pageLabel, "nextGate", nextGate, "nextGateIcon", lockIcon.gameObject, "storyPanel", narrationGroup, "pageSwipe", swipe, "panelSwipe", panelSwipe, "source", source,
+                "portraits", portraits, "avatarPortraits", avatarPortraits, "locations", new[] { location1, location2, platform, platform, location2, location1, platform, interior, interior, location2 },
+                "rainLayer", rainLayer, "rainDrops", rainDrops, "lightLayer", lightLayer, "driftingLights", driftingLights, "cornerInterior", interior, "travelerPoses", poses, "traveler", traveler, "coins", coins, "steps", steps,
+                "streak", streak, "storyTitle", title, "storyText", storyText, "pageLabel", pageLabel, "nextGate", nextGate, "nextGateIcon", lockIcon.gameObject, "storyPanel", narrationGroup, "cornerChoices", cornerChoices.gameObject, "chooseCompany", chooseCompany, "chooseWarmDrink", chooseWarmDrink, "pageSwipe", swipe, "panelSwipe", panelSwipe, "source", source,
                 "rankings", ranking, "accountLabel", link.GetComponentInChildren<TMP_Text>(),
                 "avatarButton", profileButton, "leaderboardButton", board, "settingsButton", preferences,
                 "previous", previous, "next", next, "debugOpen", debugOpen, "debugAdd", add, "debugDay", day, "link", link,
@@ -382,6 +389,33 @@ namespace StepVerse.Editor
             Round(image, JourneyPanel);
             image.raycastTarget = true;
             return image;
+        }
+
+        private static CanvasGroup BuildAtmosphere(Transform parent, bool rain, int count, out RectTransform[] elements)
+        {
+            var layer = Box(parent, rain ? "Rain streaks" : "Drifting warm lights", 0, 0, 1, 1);
+            var group = layer.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+            elements = new RectTransform[count];
+            for (int i = 0; i < count; i++)
+            {
+                var tint = rain ? new Color(.62f, .83f, 1f, .14f + i % 4 * .045f) :
+                    new Color(1f, .72f, .24f, .28f + i % 3 * .10f);
+                var particle = Image(layer, rain ? $"Rain streak {i + 1}" : $"Warm light {i + 1}", 0, 0, 0, 0, tint);
+                particle.raycastTarget = false;
+                var rect = particle.rectTransform;
+                rect.sizeDelta = rain ? new Vector2(2 + i % 2, 38 + i % 6 * 8) : Vector2.one * (3 + i % 4 * 2);
+                if (rain) rect.localEulerAngles = new Vector3(0, 0, -12);
+                else
+                {
+                    Round(particle, tint);
+                    particle.raycastTarget = false;
+                }
+                elements[i] = rect;
+            }
+            layer.gameObject.SetActive(false);
+            return group;
         }
 
         private static Button JourneyButton(Transform parent, string name, string label, float x0, float y0, float x1, float y1)

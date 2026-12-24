@@ -231,6 +231,84 @@ namespace StepVerse.Tests
             Assert.That(progress.Xp, Is.EqualTo(2800));
         }
 
+        [Test]
+        public void CornerChoiceSurvivesSaveAndCloudReconciliation()
+        {
+            int[] gates = { 0, 1000, 1500, 10000 };
+            var day = new DateTime(2026, 6, 20);
+            var journey = new JourneyProgress();
+            journey.EnableCornerChoice(10000);
+            Assert.That(journey.ChooseAtCorner(JourneyProgress.CornerChoice.WarmDrink, gates), Is.False);
+            journey.Add(1500, true, day, 10000, 10);
+            Assert.That(journey.ReadablePage(gates), Is.EqualTo(1));
+            Assert.That(journey.ChooseAtCorner(JourneyProgress.CornerChoice.WarmDrink, gates), Is.True);
+            Assert.That(journey.ChooseAtCorner(JourneyProgress.CornerChoice.Company, gates), Is.False);
+            Assert.That(journey.ReadablePage(gates), Is.EqualTo(2));
+            Assert.That(journey.ResumePage(gates), Is.EqualTo(1));
+
+            var restored = JsonUtility.FromJson<JourneyProgress>(JsonUtility.ToJson(journey));
+            Assert.That(restored.cornerChoice, Is.EqualTo(JourneyProgress.CornerChoice.WarmDrink));
+            var otherDevice = new JourneyProgress();
+            otherDevice.ReconcileWalkingHistory(restored, day, 10000, 10);
+            Assert.That(otherDevice.cornerChoice, Is.EqualTo(JourneyProgress.CornerChoice.WarmDrink));
+            Assert.That(otherDevice.ResumePage(gates), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void CornerEndingRemainsAvailableAfterMidnight()
+        {
+            int[] gates = { 0, 1000, 1500, 10000 };
+            var day = new DateTime(2026, 6, 20);
+            var journey = new JourneyProgress();
+            journey.EnableCornerChoice(10000);
+            journey.Add(10000, true, day, 10000, 10);
+            Assert.That(journey.ResumePage(gates), Is.EqualTo(1));
+            Assert.That(journey.ChooseAtCorner(JourneyProgress.CornerChoice.Company, gates), Is.True);
+            Assert.That(journey.ReadablePage(gates), Is.EqualTo(3));
+            journey.cornerOutcomeRead = true;
+            Assert.That(journey.AdvanceIfReady(day.AddDays(1), 10000, 10), Is.False);
+            journey.cornerEndingRead = true;
+            Assert.That(journey.AdvanceIfReady(day.AddDays(1), 10000, 10), Is.True);
+            Assert.That(journey.Today(day.AddDays(1)).steps, Is.Zero);
+            Assert.That(journey.cornerChoice, Is.EqualTo(JourneyProgress.CornerChoice.Company));
+        }
+
+        [Test]
+        public void EveryLaterEpisodeKeepsItsChoiceOutcomeAndEndingAcrossReload()
+        {
+            int[] gates = { 0, 1000, 1500, 2500, 3500, 4500, 5500, 6500, 7500, 8500, 9500, 10000 };
+            var day = new DateTime(2026, 6, 20);
+            var story = typeof(JourneyProgress).Assembly.GetType("StepVerse.JourneyStories");
+            var render = story.GetMethod("Page");
+            for (int episode = 1; episode < 10; episode++)
+            {
+                var journey = new JourneyProgress { episode = episode };
+                journey.EnableEpisodeChoices(10000);
+                Assert.That(journey.ChooseEpisodeOption(1, gates), Is.False);
+                journey.Add(10000, true, day, 10000, 10);
+                int choicePage = journey.ReadablePage(gates);
+                Assert.That(choicePage, Is.InRange(4, 7));
+                Assert.That(journey.ChooseEpisodeOption(2, gates), Is.True);
+                Assert.That(journey.ChooseEpisodeOption(1, gates), Is.False);
+                Assert.That(journey.ResumePage(gates), Is.EqualTo(choicePage));
+
+                var restored = JsonUtility.FromJson<JourneyProgress>(JsonUtility.ToJson(journey));
+                Assert.That(restored.EpisodeOption, Is.EqualTo(2));
+                Assert.That(restored.RecordReading(choicePage + 1, gates), Is.True);
+                Assert.That(restored.AdvanceIfReady(day.AddDays(1), 10000, 10), Is.False);
+                if (episode == 9) Assert.That(restored.HasFinishedJourney(10000, 10), Is.False);
+                Assert.That(restored.RecordReading(11, gates), Is.True);
+                Assert.That(restored.AdvanceIfReady(day.AddDays(1), 10000, 10), Is.EqualTo(episode < 9));
+                if (episode == 9) Assert.That(restored.HasFinishedJourney(10000, 10), Is.True);
+
+                string Text(int page, int option) => (string)render.Invoke(null,
+                    new object[] { episode, page, 2, JourneyProgress.CornerChoice.None, option });
+                Assert.That(Text(choicePage + 1, 1), Is.Not.EqualTo(Text(choicePage + 1, 2)));
+                Assert.That(Text(11, 1), Does.Contain("Moral:").And.Not.EqualTo(Text(11, 2)));
+                Assert.That(Text(11, 2), Does.Contain("Moral:"));
+            }
+        }
+
         [UnityTest]
         public IEnumerator WelcomeOpensJourneyAndStepsUnlockPages()
         {
@@ -244,6 +322,10 @@ namespace StepVerse.Tests
             yield return null;
             Assert.That(GameObject.Find("Journey"), Is.Not.Null);
             Assert.That(GameObject.Find("Day"), Is.Null);
+            var streak = GameObject.Find("Rain streak 1").GetComponent<RectTransform>();
+            var initialRainPosition = streak.anchorMin;
+            yield return null;
+            Assert.That(streak.anchorMin, Is.Not.EqualTo(initialRainPosition));
             Assert.That(GameObject.Find("Page").GetComponent<TMP_Text>().text, Is.EqualTo("1 / 12"));
             GameObject.Find("Debug").GetComponent<Button>().onClick.Invoke();
             var add = GameObject.Find("Add 500 steps").GetComponent<Button>();
@@ -253,6 +335,11 @@ namespace StepVerse.Tests
             Assert.That(GameObject.Find("Page").GetComponent<TMP_Text>().text, Is.EqualTo("2 / 12"));
             GameObject.Find("Close debug").GetComponent<Button>().onClick.Invoke();
             Assert.That(GameObject.Find("Next page").GetComponent<Button>().interactable, Is.False);
+            Assert.That(GameObject.Find("Offer company"), Is.Not.Null);
+            Assert.That(GameObject.Find("Rain streaks"), Is.Null);
+            Assert.That(GameObject.Find("Drifting warm lights"), Is.Not.Null);
+            Assert.That(GameObject.Find("Bring a warm drink"), Is.Not.Null);
+            GameObject.Find("Offer company").GetComponent<Button>().onClick.Invoke();
             Assert.That(GameObject.Find("Page lock"), Is.Not.Null);
             GameObject.Find("Previous page").GetComponent<Button>().onClick.Invoke();
             yield return new WaitForSecondsRealtime(.42f);
@@ -374,6 +461,12 @@ namespace StepVerse.Tests
             Assert.That(GameObject.Find("Page").GetComponent<TMP_Text>().text, Is.EqualTo("2 / 12"));
             Assert.That(UnityEditor.EditorApplication.ExecuteMenuItem("StepVerse/The Next Stop/Simulate/Add 500 Steps"), Is.True);
             Assert.That(GameObject.Find("Steps").GetComponent<TMP_Text>().text, Is.EqualTo("1,500 / 10,000"));
+            Assert.That(GameObject.Find("Offer company"), Is.Null);
+            Assert.That(GameObject.Find("Next page").GetComponent<Button>().interactable, Is.True);
+            GameObject.Find("Next page").GetComponent<Button>().onClick.Invoke();
+            yield return new WaitForSecondsRealtime(.7f);
+            Assert.That(GameObject.Find("Page").GetComponent<TMP_Text>().text, Is.EqualTo("3 / 12"));
+            Assert.That(GameObject.Find("Story text").GetComponent<TMP_Text>().text, Does.Contain("stool"));
             var journey = UnityEngine.Object.FindAnyObjectByType<NextStopJourneyView>();
             typeof(NextStopJourneyView).GetMethod("ShowWalkRecap", System.Reflection.BindingFlags.Instance |
                 System.Reflection.BindingFlags.NonPublic).Invoke(journey, new object[] { 500, 5L });
@@ -402,6 +495,12 @@ namespace StepVerse.Tests
             Assert.That(GameObject.Find("Story return details").GetComponent<TMP_Text>().text, Does.Contain("4k steps"));
             GameObject.Find("Continue reading").GetComponent<Button>().onClick.Invoke();
             Assert.That(GameObject.Find("Story return panel"), Is.Null);
+            var laterChoice = GameObject.Find("Bring a warm drink").GetComponent<Button>();
+            Assert.That(laterChoice.GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Share the quiet"));
+            laterChoice.onClick.Invoke();
+            GameObject.Find("Next page").GetComponent<Button>().onClick.Invoke();
+            yield return new WaitForSecondsRealtime(.7f);
+            Assert.That(GameObject.Find("Story text").GetComponent<TMP_Text>().text, Does.Contain("constellation"));
             PlayerPrefs.DeleteKey("NextStop.Progress." + name + ".1.StoryReturn");
 
             PlayerPrefs.DeleteKey("TheNextStop.Welcome.Preview");

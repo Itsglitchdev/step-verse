@@ -25,6 +25,99 @@ namespace StepVerse
     [Serializable]
     public sealed class JourneyProgress
     {
+        public enum CornerChoice { None, Company, WarmDrink }
+        public CornerChoice cornerChoice;
+        public bool cornerChoiceRequired;
+        public bool cornerOutcomeRead;
+        public bool cornerEndingRead;
+
+        public void EnableCornerChoice(int goal)
+        {
+            if (episode == 0 && episodeSteps < goal) cornerChoiceRequired = true;
+        }
+
+        public bool ChooseAtCorner(CornerChoice choice, int[] gates)
+        {
+            if (episode != 0 || !cornerChoiceRequired || cornerChoice != CornerChoice.None ||
+                Page(gates) < 1 || (choice != CornerChoice.Company && choice != CornerChoice.WarmDrink))
+                return false;
+            cornerChoice = choice;
+            return true;
+        }
+
+        [Serializable]
+        public sealed class EpisodeDecision
+        {
+            public int episode;
+            public int option;
+            public bool outcomeRead;
+            public bool endingRead;
+        }
+
+        public List<EpisodeDecision> episodeDecisions = new();
+        public int branchFromEpisode;
+
+        public void EnableEpisodeChoices(int goal)
+        {
+            if (branchFromEpisode == 0)
+                branchFromEpisode = Math.Max(1, episode + (episodeSteps >= goal ? 1 : 0));
+        }
+
+        public bool HasEpisodeChoice =>
+            branchFromEpisode > 0 && episode >= branchFromEpisode && episode < JourneyStories.Forks.Length;
+
+        private EpisodeDecision CurrentDecision => episodeDecisions?.Find(item => item.episode == episode);
+        public int EpisodeOption => CurrentDecision?.option ?? 0;
+
+        public bool ChooseEpisodeOption(int option, int[] gates)
+        {
+            if (!HasEpisodeChoice || EpisodeOption != 0 || (option != 1 && option != 2) ||
+                Page(gates) < JourneyStories.Forks[episode].Page) return false;
+            episodeDecisions ??= new List<EpisodeDecision>();
+            episodeDecisions.Add(new EpisodeDecision { episode = episode, option = option });
+            return true;
+        }
+
+        public bool RecordReading(int page, int[] gates)
+        {
+            if (episode == 0 && cornerChoice != CornerChoice.None)
+            {
+                if (page == 2 && !cornerOutcomeRead) { cornerOutcomeRead = true; return true; }
+                if (page == gates.Length - 1 && !cornerEndingRead) { cornerEndingRead = true; return true; }
+            }
+            else if (HasEpisodeChoice && CurrentDecision is EpisodeDecision decision)
+            {
+                if (page == JourneyStories.Forks[episode].Page + 1 && !decision.outcomeRead)
+                {
+                    decision.outcomeRead = true;
+                    return true;
+                }
+                if (page == gates.Length - 1 && !decision.endingRead)
+                {
+                    decision.endingRead = true;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public int ReadablePage(int[] gates)
+        {
+            int unlocked = Page(gates);
+            if (episode == 0 && cornerChoiceRequired && cornerChoice == CornerChoice.None) return Math.Min(1, unlocked);
+            if (HasEpisodeChoice && EpisodeOption == 0) return Math.Min(JourneyStories.Forks[episode].Page, unlocked);
+            return unlocked;
+        }
+
+        public int ResumePage(int[] gates)
+        {
+            int unlocked = ReadablePage(gates);
+            if (episode == 0 && cornerChoiceRequired && !cornerOutcomeRead) return Math.Min(1, unlocked);
+            if (HasEpisodeChoice && CurrentDecision?.outcomeRead != true)
+                return Math.Min(JourneyStories.Forks[episode].Page, unlocked);
+            return unlocked;
+        }
+
         public int episode;
         public int episodeSteps;
         public string completedDate;
@@ -97,7 +190,8 @@ namespace StepVerse
         }
 
         public bool HasFinishedJourney(int goal, int episodeCount) =>
-            episodeCount > 0 && episode >= episodeCount - 1 && episodeSteps >= goal;
+            episodeCount > 0 && episode >= episodeCount - 1 && episodeSteps >= goal &&
+            (!HasEpisodeChoice || CurrentDecision?.endingRead == true);
 
         public string StoryReturnMilestone(DateTime now, int goal)
         {
@@ -119,6 +213,8 @@ namespace StepVerse
 
         public bool AdvanceIfReady(DateTime date, int goal, int count)
         {
+            if (episode == 0 && cornerChoiceRequired && !cornerEndingRead) return false;
+            if (HasEpisodeChoice && CurrentDecision?.endingRead != true) return false;
             if (episodeSteps < goal || string.IsNullOrEmpty(completedDate) ||
                 string.CompareOrdinal(Clock.Key(date), completedDate) <= 0 || episode + 1 >= count)
                 return false;
@@ -159,6 +255,39 @@ namespace StepVerse
         public void ReconcileWalkingHistory(JourneyProgress remote, DateTime now, int goal, int episodeCount)
         {
             if (remote == null) return;
+            if (remote.branchFromEpisode > 0)
+                branchFromEpisode = branchFromEpisode == 0 ? remote.branchFromEpisode :
+                    Math.Min(branchFromEpisode, remote.branchFromEpisode);
+            episodeDecisions ??= new List<EpisodeDecision>();
+            if (remote.episodeDecisions != null)
+            {
+                foreach (var incoming in remote.episodeDecisions)
+                {
+                    if (incoming == null || (incoming.option != 1 && incoming.option != 2)) continue;
+                    var chosen = episodeDecisions.Find(item => item.episode == incoming.episode);
+                    bool sameChoice = chosen?.option == incoming.option;
+                    if (chosen == null)
+                    {
+                        chosen = new EpisodeDecision { episode = incoming.episode };
+                        episodeDecisions.Add(chosen);
+                    }
+                    chosen.option = incoming.option;
+                    chosen.outcomeRead = incoming.outcomeRead || (sameChoice && chosen.outcomeRead);
+                    chosen.endingRead = incoming.endingRead || (sameChoice && chosen.endingRead);
+                }
+            }
+            cornerChoiceRequired |= remote.cornerChoiceRequired;
+            if (remote.cornerChoice != CornerChoice.None)
+            {
+                if (cornerChoice != remote.cornerChoice)
+                {
+                    cornerOutcomeRead = false;
+                    cornerEndingRead = false;
+                }
+                cornerChoice = remote.cornerChoice;
+                cornerOutcomeRead |= remote.cornerOutcomeRead;
+                cornerEndingRead |= remote.cornerEndingRead;
+            }
             days ??= new List<JourneyDay>();
             if (remote.episode > episode || (remote.episode == episode && remote.episodeSteps > episodeSteps))
             {
@@ -242,6 +371,14 @@ namespace StepVerse
         {
             if (previous == null || lifetimeSteps <= previous.lifetimeSteps || episode < previous.episode ||
                 (episode == previous.episode && episodeSteps < previous.episodeSteps)) return false;
+            if (previous.cornerChoice != CornerChoice.None &&
+                (cornerChoice != previous.cornerChoice ||
+                 (previous.cornerOutcomeRead && !cornerOutcomeRead) ||
+                 (previous.cornerEndingRead && !cornerEndingRead))) return false;
+            if (previous.episodeDecisions != null && previous.episodeDecisions.Any(old => old != null &&
+                !(episodeDecisions?.Any(current => current != null && current.episode == old.episode &&
+                    current.option == old.option && (!old.outcomeRead || current.outcomeRead) &&
+                    (!old.endingRead || current.endingRead)) ?? false))) return false;
             return previous.days == null || previous.days.All(old => days != null &&
                 days.Any(day => day.date == old.date && day.steps >= old.steps &&
                     day.steps - day.simulatedSteps >= old.steps - old.simulatedSteps));
