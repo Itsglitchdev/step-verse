@@ -30,6 +30,7 @@ namespace StepVerse
         [SerializeField] private AccountFormView accountForm, signInForm;
         [SerializeField] private Button signIn, retryCloudSave, dismissRecap, healthSettings;
         [SerializeField] private TMP_Text cloudStatus, recapDetails;
+        private bool hasLocalBaseline;
         private bool cloudReady, cloudBusy, cloudDirty, switchingAccount, cloudConflict;
         private string linkedEmail, cloudRevision, deviceKey;
         private JourneyProgress legacyProgress;
@@ -124,7 +125,16 @@ namespace StepVerse
             }
             legacyProgress = PlayerPrefs.HasKey(saveKey)
                 ? JsonUtility.FromJson<JourneyProgress>(PlayerPrefs.GetString(saveKey)) : null;
-            progress = restored?.progress ?? (preview ? legacyProgress : null) ?? new JourneyProgress();
+            var pending = !preview && restored == null && !string.IsNullOrEmpty(uid)
+                ? JourneyCloudSave.LoadRecovery(uid) : null;
+            hasLocalBaseline = preview || restored != null || pending != null || legacyProgress != null;
+            if (restored == null)
+            {
+                cloudRevision = pending?.revision;
+                cloudDirty = pending?.pending == true;
+                cloudReady = false;
+            }
+            progress = restored?.progress ?? pending?.progress ?? legacyProgress ?? new JourneyProgress();
             if (!preview)
             {
                 var preferences = PlayerPrefs.HasKey(PreferencesKey)
@@ -132,7 +142,7 @@ namespace StepVerse
                 progress.soundOff = preferences?.soundOff ?? legacyProgress?.soundOff ?? false;
                 progress.musicOff = preferences?.musicOff ?? legacyProgress?.musicOff ?? false;
                 progress.vibrationOff = preferences?.vibrationOff ?? legacyProgress?.vibrationOff ?? false;
-                if (restored?.sensorDevice != deviceKey) progress.sensor = new SavedSensorReading();
+                if ((restored ?? pending)?.sensorDevice != deviceKey && (restored != null || pending != null)) progress.sensor = new SavedSensorReading();
             }
             progress.days ??= new List<JourneyDay>();
             progress.sensor ??= new SavedSensorReading();
@@ -155,7 +165,7 @@ namespace StepVerse
             accountLabel.text = "Link Account";
             SetCloudStatus(preview ? "Editor preview" : AccountStatus("Connecting to cloud…"));
             ApplyAudio();
-            if (preview || restored != null) StartSensor();
+            if (hasLocalBaseline) StartSensor();
             Refresh();
             if (signIn != null) signIn.interactable = signInForm != null;
             if (!preview && restored == null) _ = RefreshAccountState();
@@ -260,7 +270,7 @@ namespace StepVerse
                 if (!cloudReady && !cloudConflict) _ = RefreshAccountState();
                 else if (cloudDirty) _ = SaveCloud();
             }
-            if (!preview && !cloudReady) return;
+            if (!preview && !cloudReady && !hasLocalBaseline) return;
             if (refreshedDay != Clock.Key(Now))
             {
                 if (progress.AdvanceIfReady(Now, Goal, JourneyStories.Stories.Length)) page = 0;
@@ -284,7 +294,7 @@ namespace StepVerse
                 if (!healthAvailable) source.text = sensorStarted ? "REAL STEPS" : "Allow activity permission";
             }
 #endif
-            if (!preview && !offline && handleReserved && Time.unscaledTimeAsDouble >= nextPublish)
+            if (!preview && cloudReady && !offline && handleReserved && Time.unscaledTimeAsDouble >= nextPublish)
             {
                 nextPublish = Time.unscaledTimeAsDouble + 15;
                 _ = PublishScores();
@@ -299,6 +309,9 @@ namespace StepVerse
             {
                 recapOnReading = true;
 #if UNITY_ANDROID && !UNITY_EDITOR
+                healthReading?.Dispose();
+                healthReading = null;
+                healthAvailable = false;
                 nextHealthRead = 0;
 #endif
                 if (!preview && !cloudReady && !cloudConflict) _ = RefreshAccountState();
@@ -307,18 +320,36 @@ namespace StepVerse
             Save();
             _ = SaveCloud();
         }
+        private void OnApplicationPause(bool paused)
+        {
+            if (!active || switchingAccount) return;
+            if (paused)
+            {
+                Save();
+                _ = SaveCloud();
+            }
+            else
+            {
+                nextCloudSave = 0;
+                recapOnReading = true;
+#if UNITY_ANDROID && !UNITY_EDITOR
+                nextHealthRead = 0;
+#endif
+            }
+        }
+
         private void OnDestroy()
         {
             sensor?.Dispose();
 #if UNITY_ANDROID && !UNITY_EDITOR
             healthReading?.Dispose();
 #endif
-            if (active) Save();
+            if (active && !switchingAccount) Save();
         }
 
         private void Credit(int delta, bool simulated)
         {
-            if (!preview && !cloudReady) return;
+            if (!preview && !cloudReady && !hasLocalBaseline) return;
             if (delta <= 0) return;
             int oldEpisode = progress.episode, oldPage = progress.Page(gates);
             progress.Add(delta, simulated, Now, Goal, JourneyStories.Stories.Length);
@@ -417,9 +448,24 @@ namespace StepVerse
                 {
                     soundOff = progress.soundOff, musicOff = progress.musicOff, vibrationOff = progress.vibrationOff
                 }));
-                cloudDirty = true;
+                if (hasLocalBaseline && !switchingAccount && !string.IsNullOrEmpty(uid))
+                {
+                    cloudDirty = true;
+                    PersistRecovery(true);
+                }
             }
             PlayerPrefs.Save();
+        }
+
+        private void PersistRecovery(bool pending)
+        {
+            if (preview || string.IsNullOrEmpty(uid) || !hasLocalBaseline) return;
+            JourneyCloudSave.StoreRecovery(uid, new JourneyCloudSave.Snapshot
+            {
+                playerName = player, pronouns = pronoun, tag = displayHandle.Substring(displayHandle.LastIndexOf('#') + 1),
+                reserved = handleReserved, sensorDevice = deviceKey, revision = cloudRevision, progress = progress,
+                pending = pending
+            });
         }
 
         private void ShowWalkRecap(int stepsAdded, long coinsAdded)
@@ -434,25 +480,10 @@ namespace StepVerse
         private void OpenHealthSettings()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
-            if (sensor == null || sensor.Api < 34)
-            {
-                SetCloudStatus(AccountStatus("Health Connect step import requires Android 14 or later."));
-                return;
-            }
-            if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(HealthStepPermission))
-            {
-                UnityEngine.Android.Permission.RequestUserPermission(HealthStepPermission);
-                return;
-            }
-            try
-            {
-                using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-                using var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
-                using var intent = new AndroidJavaObject("android.content.Intent", "android.health.connect.action.MANAGE_HEALTH_PERMISSIONS");
-                intent.Call<AndroidJavaObject>("putExtra", "android.intent.extra.PACKAGE_NAME", activity.Call<string>("getPackageName")).Dispose();
-                activity.Call("startActivity", intent);
-            }
-            catch (AndroidJavaException) { SetCloudStatus(AccountStatus("Health Connect is unavailable on this device.")); }
+            using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+            using var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
+            using var bridge = new AndroidJavaClass("com.saurav.stepverse.JourneyHealthPermissionsActivity");
+            bridge.CallStatic("open", activity);
 #else
             SetCloudStatus(AccountStatus("Health Connect step import is available on Android 14 or later."));
 #endif
@@ -659,14 +690,23 @@ namespace StepVerse
 
                 var remote = await JourneyCloudSave.Read(user);
                 if (this == null) return;
+                bool pendingUpload = cloudDirty && hasLocalBaseline;
+                if (remote == null && !string.IsNullOrEmpty(cloudRevision))
+                    throw new InvalidOperationException("A known cloud save disappeared.");
+                if (remote != null && pendingUpload)
+                {
+                    progress.ReconcileWalkingHistory(remote.progress, Now, Goal, JourneyStories.Stories.Length);
+                    remote.progress = progress;
+                    remote.sensorDevice = deviceKey;
+                }
                 cloudRevision = remote?.revision;
                 var initial = remote ?? new JourneyCloudSave.Snapshot
                 {
                     playerName = player, pronouns = pronoun,
                     tag = displayHandle.Substring(displayHandle.LastIndexOf('#') + 1), reserved = handleReserved,
-                    sensorDevice = deviceKey, progress = legacyProgress ?? progress
+                    sensorDevice = deviceKey, progress = hasLocalBaseline ? progress : legacyProgress ?? progress
                 };
-                bool migrateLegacy = remote != null && legacyProgress != null &&
+                bool migrateLegacy = !pendingUpload && remote != null && legacyProgress != null &&
                     legacyProgress.ContainsProgressFrom(remote.progress);
                 if (migrateLegacy)
                 {
@@ -675,7 +715,9 @@ namespace StepVerse
                 }
                 cloudReady = true;
                 RestoreProgress(initial);
-                cloudDirty = remote == null || migrateLegacy || cloudDirty;
+                cloudDirty = remote == null || migrateLegacy || cloudDirty || pendingUpload;
+                PersistRecovery(cloudDirty);
+                nextCloudSave = Time.unscaledTimeAsDouble + (cloudDirty ? 0 : 10);
                 if (remote != null && !migrateLegacy) RemoveMigratedProgress();
                 if (user.IsAnonymous)
                 {
@@ -735,11 +777,14 @@ namespace StepVerse
                 if (revision == null)
                 {
                     cloudReady = false;
-                    cloudConflict = true;
-                    SetCloudStatus(AccountStatus("Newer cloud save exists · Retry to load it"));
+                    cloudConflict = false;
+                    cloudDirty = true;
+                    nextCloudSave = Time.unscaledTimeAsDouble + 3;
+                    SetCloudStatus(AccountStatus("Syncing newer cloud progress…"));
                     return;
                 }
                 cloudRevision = revision;
+                PersistRecovery(cloudDirty);
                 RemoveMigratedProgress();
                 SetCloudStatus(AccountStatus(cloudDirty ? "Saving…" : "Saved to cloud"));
             }
@@ -792,6 +837,7 @@ namespace StepVerse
                     cloudReady = true;
                     RestoreProgress(snapshot);
                     cloudDirty = false;
+                    PersistRecovery(false);
                     ShowLinked(user.Email);
                     SetCloudStatus(AccountStatus("Saved to cloud"));
                     return true;
@@ -847,6 +893,7 @@ namespace StepVerse
                 ShowLinked(email);
                 if (!cloudReady) await RefreshAccountState();
                 cloudDirty = true;
+                PersistRecovery(true);
                 await SaveCloud();
                 return true;
             }, "Account linked. See Settings for cloud save status.", "Could not link. Check your details and connection.",

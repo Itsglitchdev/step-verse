@@ -132,6 +132,34 @@ namespace StepVerse
             lifetimeSteps += delta;
         }
 
+        // Reconcile daily cumulative totals by high-water mark. Both devices may
+        // have read the same walk, so summing complete days would double-credit it.
+        public void ReconcileWalkingHistory(JourneyProgress remote, DateTime now, int goal, int episodeCount)
+        {
+            if (remote == null) return;
+            days ??= new List<JourneyDay>();
+            if (remote.episode > episode || (remote.episode == episode && remote.episodeSteps > episodeSteps))
+            {
+                episode = remote.episode;
+                episodeSteps = remote.episodeSteps;
+                completedDate = remote.completedDate;
+            }
+            foreach (var incoming in remote.days ?? new List<JourneyDay>())
+            {
+                var day = days.FirstOrDefault(d => d.date == incoming.date);
+                if (day == null)
+                {
+                    day = new JourneyDay { date = incoming.date };
+                    days.Add(day);
+                }
+                int real = Math.Max(day.steps - day.simulatedSteps, incoming.steps - incoming.simulatedSteps);
+                day.simulatedSteps = Math.Min(Math.Max(day.simulatedSteps, incoming.simulatedSteps), Math.Max(0, 20000 - real));
+                day.steps = Math.Clamp(real + day.simulatedSteps, 0, 20000);
+            }
+            lifetimeSteps = Math.Max(Math.Max(lifetimeSteps, remote.lifetimeSteps), days.Sum(d => (long)d.steps));
+            AdvanceIfReady(now, goal, episodeCount);
+        }
+
         public bool ContainsProgressFrom(JourneyProgress previous)
         {
             if (previous == null || lifetimeSteps <= previous.lifetimeSteps || episode < previous.episode ||

@@ -107,6 +107,47 @@ namespace StepVerse.Tests
             Assert.That(LeagueEngine.Rank(entries)[0].id, Is.EqualTo("uid1"));
         }
 
+        [Test]
+        public void OfflineHistorySurvivesRetriesAndPreservesBothDays()
+        {
+            var now = new DateTime(2026, 12, 23);
+            var local = new JourneyProgress();
+            var remote = new JourneyProgress();
+            local.Add(1100, false, now, 10000, 10);
+            local.Add(500, true, now, 10000, 10);
+            remote.Add(10000, false, now.AddDays(-1), 10000, 10);
+            remote.Add(900, false, now, 10000, 10);
+            for (int i = 0; i < 2; i++) local.ReconcileWalkingHistory(remote, now, 10000, 10);
+            Assert.That(local.Today(now).steps, Is.EqualTo(1600));
+            Assert.That(local.lifetimeSteps, Is.EqualTo(11600));
+            Assert.That(local.Total(now.AddDays(-1), now, true), Is.EqualTo(11100));
+        }
+
+        [Test]
+        public void PendingCloudSaveIsDurableAndScopedToItsOwner()
+        {
+            string id = Guid.NewGuid().ToString("N");
+            try
+            {
+                var backend = typeof(NextStopJourneyView).Assembly.GetType("StepVerse.JourneyCloudSave", true);
+                var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
+                var read = backend.GetMethod("LoadRecovery", flags);
+                var write = backend.GetMethod("StoreRecovery", flags);
+                var snapshot = backend.GetNestedType("Snapshot", System.Reflection.BindingFlags.NonPublic);
+                var save = Activator.CreateInstance(snapshot);
+                var progress = new JourneyProgress();
+                progress.Add(1250, false, DateTime.Today, 10000, 10);
+                snapshot.GetField("progress").SetValue(save, progress);
+                snapshot.GetField("pending").SetValue(save, true);
+                write.Invoke(null, new[] { id, save });
+                Assert.That(read.Invoke(null, new object[] { id + "-other" }), Is.Null);
+                var loaded = read.Invoke(null, new object[] { id });
+                Assert.That(snapshot.GetField("pending").GetValue(loaded), Is.True);
+                Assert.That(((JourneyProgress)snapshot.GetField("progress").GetValue(loaded)).lifetimeSteps, Is.EqualTo(1250));
+            }
+            finally { PlayerPrefs.DeleteKey("NextStop.Pending." + id); PlayerPrefs.Save(); }
+        }
+
         [UnityTest]
         public IEnumerator WelcomeOpensJourneyAndStepsUnlockPages()
         {

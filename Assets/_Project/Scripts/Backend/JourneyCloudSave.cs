@@ -24,7 +24,28 @@ namespace StepVerse
             public string revision, playerName, tag, sensorDevice;
             public int pronouns;
             public bool reserved;
+            public bool pending;
             public JourneyProgress progress;
+        }
+
+        private static string RecoveryKey(string uid) => "NextStop.Pending." + uid;
+
+        internal static void StoreRecovery(string uid, Snapshot snapshot)
+        {
+            if (string.IsNullOrWhiteSpace(uid)) throw new ArgumentException("Save owner is required.");
+            PlayerPrefs.SetString(RecoveryKey(uid), JsonUtility.ToJson(snapshot));
+            PlayerPrefs.Save();
+        }
+
+        internal static Snapshot LoadRecovery(string uid)
+        {
+            if (string.IsNullOrWhiteSpace(uid) || !PlayerPrefs.HasKey(RecoveryKey(uid))) return null;
+            try
+            {
+                var snapshot = JsonUtility.FromJson<Snapshot>(PlayerPrefs.GetString(RecoveryKey(uid)));
+                return snapshot?.progress?.days != null ? snapshot : null;
+            }
+            catch (ArgumentException) { return null; }
         }
 
         internal static async Task<Snapshot> CheckCredentials(string email, string password)
@@ -52,6 +73,7 @@ namespace StepVerse
         {
             snapshot.revision = Guid.NewGuid().ToString("N");
             var portable = JsonUtility.FromJson<Snapshot>(JsonUtility.ToJson(snapshot));
+            portable.pending = false;
             portable.progress.soundOff = portable.progress.musicOff = portable.progress.vibrationOff = false;
             string payload = JsonUtility.ToJson(portable);
 
