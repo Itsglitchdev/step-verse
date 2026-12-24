@@ -535,7 +535,7 @@ namespace StepVerse
                     if (healthAvailable)
                     {
                         source.text = "REAL STEPS · Health Connect";
-                        CreditWalkingSteps(progress.MissingRealStepsForTotal(Now, total));
+                        CreditWalkingSteps(0, (int)Math.Min(int.MaxValue, total));
                     }
                 }
                 if (Time.unscaledTimeAsDouble < nextHealthRead) return;
@@ -555,11 +555,25 @@ namespace StepVerse
             }
         }
 
-        private void CreditWalkingSteps(int delta)
+        private void CreditWalkingSteps(int delta, int? healthTotal = null)
         {
             int before = progress.Today(Now).steps;
             long coinsBefore = progress.Coins;
-            Credit(delta, false);
+            if (delta > 0 || healthTotal.HasValue)
+            {
+                int oldPage = progress.Page(gates);
+                int oldEpisode = progress.episode;
+                progress.CreditWalking(Now, deviceKey, delta, healthTotal, Goal, JourneyStories.Stories.Length);
+                int unlocked = progress.Page(gates);
+                if (progress.episode != oldEpisode || unlocked > oldPage)
+                {
+                    page = unlocked;
+                    Click();
+                    if (!progress.vibrationOff) Handheld.Vibrate();
+                }
+                Save();
+                Refresh();
+            }
             if (focused && !recapOnReading) return;
             walkingAwaySteps += progress.Today(Now).steps - before;
             walkingAwayCoins += progress.Coins - coinsBefore;
@@ -736,6 +750,11 @@ namespace StepVerse
                 if (migrateLegacy)
                 {
                     initial.progress = legacyProgress;
+                    initial.sensorDevice = deviceKey;
+                }
+                if (hasLocalBaseline && initial.sensorDevice != deviceKey)
+                {
+                    initial.progress.sensor = progress.sensor;
                     initial.sensorDevice = deviceKey;
                 }
                 cloudReady = true;

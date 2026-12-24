@@ -10,6 +10,16 @@ namespace StepVerse
         public string date;
         public int steps;
         public int simulatedSteps;
+        public int legacyReal;
+        public int importedRealTotal;
+        public List<DeviceWalkingTotal> walkingDevices;
+    }
+
+    [Serializable]
+    public sealed class DeviceWalkingTotal
+    {
+        public string device;
+        public int steps;
     }
 
     [Serializable]
@@ -152,6 +162,8 @@ namespace StepVerse
                 episodeSteps = remote.episodeSteps;
                 completedDate = remote.completedDate;
             }
+            int extraToday = 0;
+            string today = Clock.Key(now);
             foreach (var incoming in remote.days ?? new List<JourneyDay>())
             {
                 var day = days.FirstOrDefault(d => d.date == incoming.date);
@@ -160,12 +172,66 @@ namespace StepVerse
                     day = new JourneyDay { date = incoming.date };
                     days.Add(day);
                 }
-                int real = Math.Max(day.steps - day.simulatedSteps, incoming.steps - incoming.simulatedSteps);
+                int previousTotal = Math.Max(day.steps, incoming.steps);
+                int real = MergeWalkingTotals(day, incoming);
                 day.simulatedSteps = Math.Min(Math.Max(day.simulatedSteps, incoming.simulatedSteps), Math.Max(0, 20000 - real));
                 day.steps = Math.Clamp(real + day.simulatedSteps, 0, 20000);
+                if (day.date == today) extraToday = Math.Max(0, day.steps - previousTotal);
             }
             lifetimeSteps = Math.Max(Math.Max(lifetimeSteps, remote.lifetimeSteps), days.Sum(d => (long)d.steps));
+            if (extraToday > 0 && episodeSteps < goal)
+            {
+                episodeSteps = Math.Min(goal, episodeSteps + extraToday);
+                if (episodeSteps == goal) completedDate = today;
+            }
             AdvanceIfReady(now, goal, episodeCount);
+        }
+
+        public void CreditWalking(DateTime day, string device, int sensorDelta, int? healthTotal, int goal, int episodeCount)
+        {
+            var record = Today(day);
+            EnableWalkingTotals(record);
+            if (healthTotal.HasValue)
+                record.importedRealTotal = Math.Max(record.importedRealTotal, Math.Clamp(healthTotal.Value, 0, 20000));
+            else if (sensorDelta > 0)
+            {
+                var entry = record.walkingDevices.FirstOrDefault(item => item.device == device);
+                if (entry == null)
+                {
+                    entry = new DeviceWalkingTotal { device = device };
+                    record.walkingDevices.Add(entry);
+                }
+                entry.steps = (int)Math.Min(20000L, (long)entry.steps + sensorDelta);
+            }
+            int credited = Math.Max(0, record.steps - record.simulatedSteps);
+            Add(Math.Max(0, WalkingTotal(record) - credited), false, day, goal, episodeCount);
+        }
+
+        private static void EnableWalkingTotals(JourneyDay day)
+        {
+            if (day.walkingDevices != null) return;
+            day.legacyReal = Math.Max(0, day.steps - day.simulatedSteps);
+            day.walkingDevices = new List<DeviceWalkingTotal>();
+        }
+
+        private static int WalkingTotal(JourneyDay day) => (int)Math.Min(20000L,
+            Math.Max(day.importedRealTotal, day.legacyReal + day.walkingDevices.Sum(device => (long)device.steps)));
+
+        private static int MergeWalkingTotals(JourneyDay local, JourneyDay remote)
+        {
+            int previous = Math.Max(local.steps - local.simulatedSteps, remote.steps - remote.simulatedSteps);
+            if (local.walkingDevices == null && remote.walkingDevices == null) return previous;
+            EnableWalkingTotals(local);
+            int remoteLegacy = remote.walkingDevices == null ? remote.steps - remote.simulatedSteps : remote.legacyReal;
+            local.legacyReal = Math.Max(local.legacyReal, remoteLegacy);
+            local.importedRealTotal = Math.Max(local.importedRealTotal, remote.importedRealTotal);
+            foreach (var incoming in remote.walkingDevices ?? new List<DeviceWalkingTotal>())
+            {
+                var entry = local.walkingDevices.FirstOrDefault(item => item.device == incoming.device);
+                if (entry == null) local.walkingDevices.Add(new DeviceWalkingTotal { device = incoming.device, steps = incoming.steps });
+                else entry.steps = Math.Max(entry.steps, incoming.steps);
+            }
+            return Math.Max(previous, WalkingTotal(local));
         }
 
         public bool ContainsProgressFrom(JourneyProgress previous)

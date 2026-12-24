@@ -177,6 +177,25 @@ namespace StepVerse.Tests
             Assert.That(retry.GetAwaiter().GetResult(), Is.EqualTo(42));
         }
 
+        [Test]
+        public void SeparateDeviceWalksMergeAndSharedHealthTotalsDoNotDuplicate()
+        {
+            var day = new DateTime(2026, 12, 24);
+            var one = new JourneyProgress();
+            var two = new JourneyProgress();
+            one.CreditWalking(day, "phone-a", 3000, null, 10000, 10);
+            two.CreditWalking(day, "phone-b", 2000, null, 10000, 10);
+            one.ReconcileWalkingHistory(two, day, 10000, 10);
+            one.ReconcileWalkingHistory(two, day, 10000, 10);
+            Assert.That(one.Today(day).steps, Is.EqualTo(5000));
+            Assert.That(one.episodeSteps, Is.EqualTo(5000));
+            one.CreditWalking(day, "phone-a", 0, 5200, 10000, 10);
+            two.CreditWalking(day, "phone-b", 0, 5200, 10000, 10);
+            one.ReconcileWalkingHistory(two, day, 10000, 10);
+            Assert.That(one.Today(day).steps, Is.EqualTo(5200));
+            Assert.That(one.lifetimeSteps, Is.EqualTo(5200));
+        }
+
         [UnityTest]
         public IEnumerator WelcomeOpensJourneyAndStepsUnlockPages()
         {
