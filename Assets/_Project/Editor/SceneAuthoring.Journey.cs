@@ -168,7 +168,8 @@ namespace StepVerse.Editor
             recapOverlay.SetActive(false);
 
             var returning = JourneyModal(content.transform, "Story return", "Story return panel", .31f, .69f);
-            Text(returning.transform, "Story return title", "Your train’s still here.", 53, .08f, .71f, .92f, .93f, Cream).fontStyle = FontStyles.Bold;
+            var returnTitle = Text(returning.transform, "Story return title", "Your train’s still here.", 53, .08f, .71f, .92f, .93f, Cream);
+            returnTitle.fontStyle = FontStyles.Bold;
             var returningDetails = Text(returning.transform, "Story return details", "", 43, .10f, .30f, .90f, .71f, Cream);
             var dismissReturn = JourneyButton(returning.transform, "Continue reading", "Continue reading", .20f, .095f, .80f, .27f);
             StyleJourneyAction(dismissReturn);
@@ -195,7 +196,7 @@ namespace StepVerse.Editor
                 "avatarButton", profileButton, "leaderboardButton", board, "settingsButton", preferences,
                 "previous", previous, "next", next, "debugOpen", debugOpen, "debugAdd", add, "debugDay", day, "link", link,
                 "periodButtons", filters, "closeButtons", new[] { debugClose },
-                "sound", sound, "music", music, "vibration", vibration, "effects", effects, "soundtrack", audio, "accountForm", account, "signInForm", signInForm, "signIn", signIn, "cloudStatus", cloud, "retryCloudSave", retry, "healthSettings", health, "signOut", signOut, "signOutPanel", signOutPanel, "cancelSignOut", cancelSignOut, "confirmSignOut", confirmSignOut, "walkRecap", recapOverlay, "recapDetails", details, "dismissRecap", dismissRecap, "storyReturn", storyReturn, "storyReturnDetails", returningDetails, "dismissStoryReturn", dismissReturn,
+                "sound", sound, "music", music, "vibration", vibration, "effects", effects, "soundtrack", audio, "accountForm", account, "signInForm", signInForm, "signIn", signIn, "cloudStatus", cloud, "retryCloudSave", retry, "healthSettings", health, "signOut", signOut, "signOutPanel", signOutPanel, "cancelSignOut", cancelSignOut, "confirmSignOut", confirmSignOut, "walkRecap", recapOverlay, "recapDetails", details, "dismissRecap", dismissRecap, "storyReturn", storyReturn, "storyReturnDetails", returningDetails, "storyReturnTitle", returnTitle, "storyReturnAction", dismissReturn.GetComponentInChildren<TMP_Text>(), "dismissStoryReturn", dismissReturn,
                 "stepConfig", AssetDatabase.LoadAssetAtPath<GameConfig>(Project + "/ScriptableObjects/GameConfig.asset"));
             foreach (var panel in new[] { profileView.gameObject, ranking.gameObject, settings.transform.parent.gameObject, debug.gameObject, content.gameObject })
                 panel.SetActive(false);

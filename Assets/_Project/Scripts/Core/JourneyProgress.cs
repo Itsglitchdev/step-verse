@@ -96,6 +96,9 @@ namespace StepVerse
             return count;
         }
 
+        public bool HasFinishedJourney(int goal, int episodeCount) =>
+            episodeCount > 0 && episode >= episodeCount - 1 && episodeSteps >= goal;
+
         public string StoryReturnMilestone(DateTime now, int goal)
         {
             if (episodeSteps >= goal || CurrentStreak(now, goal) > 0) return null;

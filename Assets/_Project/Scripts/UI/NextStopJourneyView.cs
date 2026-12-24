@@ -30,7 +30,7 @@ namespace StepVerse
         [SerializeField] private AccountFormView accountForm, signInForm;
         [SerializeField] private Button signIn, retryCloudSave, dismissRecap, healthSettings, dismissStoryReturn, signOut, confirmSignOut, cancelSignOut;
         [SerializeField] private GameObject signOutPanel;
-        [SerializeField] private TMP_Text cloudStatus, recapDetails, storyReturnDetails;
+        [SerializeField] private TMP_Text cloudStatus, recapDetails, storyReturnDetails, storyReturnTitle, storyReturnAction;
         private string lastStoryReturnCheck;
         private bool hasLocalBaseline;
         private bool cloudReady, cloudBusy, cloudDirty, switchingAccount, cloudConflict;
@@ -499,6 +499,20 @@ namespace StepVerse
         {
             if (storyReturn == null || storyReturn.activeSelf || (walkRecap != null && walkRecap.activeSelf) ||
                 settings.activeSelf || leaderboard.activeSelf || profile.activeSelf || debug.activeSelf) return;
+            if (progress.HasFinishedJourney(Goal, JourneyStories.Stories.Length) && storyReturnTitle != null && storyReturnAction != null)
+            {
+                string completionKey = saveKey + ".JourneyComplete";
+                if (!PlayerPrefs.HasKey(completionKey))
+                {
+                    storyReturnTitle.text = "You reached the final stop.";
+                    storyReturnDetails.text = "Your story is complete. Keep walking to earn coins and XP, build your streak, and climb the leaderboard.";
+                    storyReturnAction.text = "Keep walking";
+                    PlayerPrefs.SetInt(completionKey, 1);
+                    PlayerPrefs.Save();
+                    storyReturn.SetActive(true);
+                }
+                return;
+            }
             string today = Clock.Key(Now);
             if (lastStoryReturnCheck == today) return;
             lastStoryReturnCheck = today;
@@ -508,6 +522,8 @@ namespace StepVerse
             if (PlayerPrefs.GetString(key, "") == missedStreak) return;
             var title = JourneyStories.Stories[progress.episode][0];
             string remaining = JourneyIdentity.Compact(Goal - progress.episodeSteps);
+            if (storyReturnTitle != null) storyReturnTitle.text = "Your train’s still here.";
+            if (storyReturnAction != null) storyReturnAction.text = "Continue reading";
             storyReturnDetails.text = $"You’re {remaining} steps from finishing <i>{title}</i>.";
             PlayerPrefs.SetString(key, missedStreak);
             PlayerPrefs.Save();

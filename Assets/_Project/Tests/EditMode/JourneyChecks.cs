@@ -217,6 +217,20 @@ namespace StepVerse.Tests
             Assert.That(progress.CurrentStreak(after.AddDays(1), 10000), Is.Zero);
         }
 
+        [Test]
+        public void FinalStoryKeepsWalkingRewardsAfterCompletion()
+        {
+            var day = new DateTime(2026, 12, 24);
+            var progress = new JourneyProgress { episode = 9 };
+            progress.Add(10000, false, day, 10000, 10);
+            Assert.That(progress.HasFinishedJourney(10000, 10), Is.True);
+            progress.Add(1200, false, day.AddDays(1), 10000, 10);
+            Assert.That(progress.episode, Is.EqualTo(9));
+            Assert.That(progress.Today(day.AddDays(1)).steps, Is.EqualTo(1200));
+            Assert.That(progress.Coins, Is.EqualTo(112));
+            Assert.That(progress.Xp, Is.EqualTo(2800));
+        }
+
         [UnityTest]
         public IEnumerator WelcomeOpensJourneyAndStepsUnlockPages()
         {
