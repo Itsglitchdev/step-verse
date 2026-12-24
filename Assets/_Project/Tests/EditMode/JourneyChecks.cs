@@ -200,6 +200,23 @@ namespace StepVerse.Tests
             Assert.That(one.lifetimeSteps, Is.EqualTo(5200));
         }
 
+        [Test]
+        public void MidnightAdvancesOnceAndClockRollbackDoesNotAdvanceAgain()
+        {
+            var before = new DateTime(2026, 12, 24, 23, 58, 0);
+            var progress = new JourneyProgress();
+            progress.Add(10000, false, before, 10000, 10);
+            Assert.That(progress.CurrentStreak(before, 10000), Is.EqualTo(1));
+            Assert.That(progress.AdvanceIfReady(before.AddHours(-25), 10000, 10), Is.False);
+            var after = before.AddMinutes(3);
+            Assert.That(progress.Today(after).steps, Is.Zero);
+            Assert.That(progress.AdvanceIfReady(after, 10000, 10), Is.True);
+            Assert.That(progress.AdvanceIfReady(after, 10000, 10), Is.False);
+            Assert.That(progress.episode, Is.EqualTo(1));
+            Assert.That(progress.CurrentStreak(after, 10000), Is.EqualTo(1));
+            Assert.That(progress.CurrentStreak(after.AddDays(1), 10000), Is.Zero);
+        }
+
         [UnityTest]
         public IEnumerator WelcomeOpensJourneyAndStepsUnlockPages()
         {

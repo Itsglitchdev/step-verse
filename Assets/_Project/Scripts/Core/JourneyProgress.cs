@@ -116,7 +116,8 @@ namespace StepVerse
 
         public bool AdvanceIfReady(DateTime date, int goal, int count)
         {
-            if (episodeSteps < goal || completedDate == Clock.Key(date) || episode + 1 >= count)
+            if (episodeSteps < goal || string.IsNullOrEmpty(completedDate) ||
+                string.CompareOrdinal(Clock.Key(date), completedDate) <= 0 || episode + 1 >= count)
                 return false;
             episode++;
             episodeSteps = 0;
