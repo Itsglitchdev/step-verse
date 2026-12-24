@@ -163,6 +163,20 @@ namespace StepVerse.Tests
             Assert.That(progress.StoryReturnMilestone(day, 10000), Is.EqualTo(Clock.Key(day.AddDays(-2))));
         }
 
+        [Test]
+        public void CloudAuthenticationDeadlineReleasesASlowAttempt()
+        {
+            var backend = typeof(NextStopJourneyView).Assembly.GetType("StepVerse.JourneyCloudSave", true);
+            var method = backend.GetMethod("WithDeadline", System.Reflection.BindingFlags.Static |
+                System.Reflection.BindingFlags.NonPublic).MakeGenericMethod(typeof(int));
+            var waiting = new System.Threading.Tasks.TaskCompletionSource<int>();
+            var timed = (System.Threading.Tasks.Task<int>)method.Invoke(null, new object[] { waiting.Task, 5 });
+            Assert.Throws<TimeoutException>(() => timed.GetAwaiter().GetResult());
+            waiting.SetResult(42);
+            var retry = (System.Threading.Tasks.Task<int>)method.Invoke(null, new object[] { waiting.Task, 1000 });
+            Assert.That(retry.GetAwaiter().GetResult(), Is.EqualTo(42));
+        }
+
         [UnityTest]
         public IEnumerator WelcomeOpensJourneyAndStepsUnlockPages()
         {

@@ -48,6 +48,19 @@ namespace StepVerse
             catch (ArgumentException) { return null; }
         }
 
+        internal static async Task<T> WithDeadline<T>(Task<T> operation, int milliseconds = 10000)
+        {
+            using var timer = new System.Threading.CancellationTokenSource();
+            if (await Task.WhenAny(operation, Task.Delay(milliseconds, timer.Token)).ConfigureAwait(false) != operation)
+            {
+                _ = operation.ContinueWith(task => { var ignored = task.Exception; },
+                    TaskContinuationOptions.OnlyOnFaulted);
+                throw new TimeoutException("Firebase authentication did not respond.");
+            }
+            timer.Cancel();
+            return await operation.ConfigureAwait(false);
+        }
+
         internal static async Task<Snapshot> CheckCredentials(string email, string password)
         {
             await NextStopWelcomeView.InitializeAuth();
@@ -99,7 +112,7 @@ namespace StepVerse
 
         private static async Task<string> SaveUrl(FirebaseUser user)
         {
-            string token = await user.TokenAsync(false);
+            string token = await WithDeadline(user.TokenAsync(false));
             return AuthenticatedUrl("nextStopCloudSaves/" + Uri.EscapeDataString(user.UserId), token);
         }
 

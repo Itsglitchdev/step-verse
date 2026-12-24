@@ -335,6 +335,7 @@ namespace StepVerse
             else
             {
                 nextCloudSave = 0;
+                if (!preview && cloudDirty) _ = SaveCloud();
                 recapOnReading = true;
 #if UNITY_ANDROID && !UNITY_EDITOR
                 nextHealthRead = 0;
@@ -691,7 +692,7 @@ namespace StepVerse
             cloudBusy = true;
             try
             {
-                var auth = await NextStopWelcomeView.InitializeAuth();
+                var auth = await JourneyCloudSave.WithDeadline(NextStopWelcomeView.GetAuth());
                 var user = auth.CurrentUser;
                 if (this == null) return;
                 if (user == null || user.UserId != uid)
@@ -786,7 +787,7 @@ namespace StepVerse
             nextCloudSave = Time.unscaledTimeAsDouble + 10;
             try
             {
-                var auth = await NextStopWelcomeView.InitializeAuth();
+                var auth = await JourneyCloudSave.WithDeadline(NextStopWelcomeView.GetAuth());
                 var user = auth.CurrentUser;
                 if (this == null) return;
                 if (user == null || user.UserId != uid)
