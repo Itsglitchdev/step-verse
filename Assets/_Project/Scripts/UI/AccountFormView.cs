@@ -18,7 +18,7 @@ namespace StepVerse
         private Action dismissed;
         private Func<string, Task> reset;
         private bool needsRestoreConfirmation;
-        private string confirmedEmail;
+        private string confirmedEmail, confirmMessage;
 
         private void Awake()
         {
@@ -31,11 +31,12 @@ namespace StepVerse
             });
         }
 
-        public void Open(Func<string, string, Task<bool>> operation, string success, string error, string pending = "", Action onDismissed = null, string initial = "", Func<string, Task> resetPassword = null, bool confirmRestore = false)
+        public void Open(Func<string, string, Task<bool>> operation, string success, string error, string pending = "", Action onDismissed = null, string initial = "", Func<string, Task> resetPassword = null, bool confirmRestore = false, string confirmationMessage = "This replaces the open journey. Tap Restore again to confirm.")
         {
             action = operation;
             reset = resetPassword;
             needsRestoreConfirmation = confirmRestore;
+            confirmMessage = confirmationMessage;
             confirmedEmail = null;
             if (forgotPassword != null) forgotPassword.gameObject.SetActive(reset != null);
             dismissed = onDismissed;
@@ -94,7 +95,7 @@ namespace StepVerse
             if (needsRestoreConfirmation && !string.Equals(confirmedEmail, address, StringComparison.OrdinalIgnoreCase))
             {
                 confirmedEmail = address;
-                status.text = "This replaces the open journey. Tap Restore again to confirm.";
+                status.text = confirmMessage;
                 return;
             }
             ClearPasswordFields();

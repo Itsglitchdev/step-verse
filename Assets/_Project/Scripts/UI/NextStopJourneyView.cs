@@ -28,7 +28,8 @@ namespace StepVerse
         [SerializeField] private Toggle sound, music, vibration;
         [SerializeField] private AudioSource effects, soundtrack;
         [SerializeField] private AccountFormView accountForm, signInForm;
-        [SerializeField] private Button signIn, retryCloudSave, dismissRecap, healthSettings, dismissStoryReturn, signOut, confirmSignOut, cancelSignOut;
+        [SerializeField] private Button signIn, retryCloudSave, dismissRecap, healthSettings, dismissStoryReturn, signOut, confirmSignOut, cancelSignOut, deleteAccount;
+        [SerializeField] private AccountFormView deleteAccountForm;
         [SerializeField] private GameObject signOutPanel;
         [SerializeField] private TMP_Text cloudStatus, recapDetails, storyReturnDetails, storyReturnTitle, storyReturnAction;
         private string lastStoryReturnCheck;
@@ -101,6 +102,7 @@ namespace StepVerse
             if (retryCloudSave != null) retryCloudSave.onClick.AddListener(RetryCloudSave);
             if (dismissRecap != null) dismissRecap.onClick.AddListener(() => walkRecap.SetActive(false));
             if (dismissStoryReturn != null) dismissStoryReturn.onClick.AddListener(() => storyReturn.SetActive(false));
+            if (deleteAccount != null && deleteAccountForm != null) deleteAccount.onClick.AddListener(OpenAccountDeletion);
             if (signOut != null) signOut.onClick.AddListener(() => signOutPanel.SetActive(true));
             if (confirmSignOut != null) confirmSignOut.onClick.AddListener(SignOut);
             if (cancelSignOut != null) cancelSignOut.onClick.AddListener(() => signOutPanel.SetActive(false));
@@ -186,6 +188,7 @@ namespace StepVerse
                 signIn.GetComponentInChildren<TMP_Text>().text = "Sign In";
             }
             if (signOut != null) signOut.gameObject.SetActive(!string.IsNullOrEmpty(linkedEmail));
+            if (deleteAccount != null) deleteAccount.gameObject.SetActive(!string.IsNullOrEmpty(linkedEmail));
             if (!preview && restored == null) _ = RefreshAccountState();
         }
 
@@ -799,6 +802,7 @@ namespace StepVerse
         {
             linkedEmail = email ?? "";
             if (signOut != null) signOut.gameObject.SetActive(true);
+            if (deleteAccount != null) deleteAccount.gameObject.SetActive(true);
             if (signIn != null) signIn.GetComponentInChildren<TMP_Text>().text = "Switch Account";
             link.interactable = false;
             link.gameObject.SetActive(false);
@@ -966,6 +970,47 @@ namespace StepVerse
                 signOutPanel.SetActive(false);
                 SetCloudStatus(AccountStatus("Sign out could not complete."));
             }
+        }
+
+        private void OpenAccountDeletion()
+        {
+            if (cloudBusy || switchingAccount || string.IsNullOrEmpty(linkedEmail)) return;
+            bool deleted = false;
+            deleteAccountForm.Open(async (email, password) =>
+            {
+                if (cloudBusy || switchingAccount || !string.Equals(linkedEmail, email, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Use the linked account email.");
+                switchingAccount = true;
+                string account = uid;
+                try
+                {
+                    var auth = await JourneyCloudSave.WithDeadline(NextStopWelcomeView.GetAuth());
+                    if (auth.CurrentUser?.UserId != account) throw new InvalidOperationException("Account session changed.");
+                    var signedIn = await auth.SignInWithEmailAndPasswordAsync(email, password);
+                    if (signedIn.User?.UserId != account) throw new InvalidOperationException("Unexpected account.");
+                    await JourneyCloudSave.DeleteAccount(signedIn.User);
+                    deleted = true;
+                    active = false;
+                    auth.SignOut();
+                    NextStopWelcomeView.ForgetCurrentTicket();
+                    foreach (string key in new[] { saveKey, saveKey + ".StoryReturn", saveKey + ".JourneyComplete",
+                        "NextStop.Pending." + account, "NextStop.LinkedEmail." + account })
+                        PlayerPrefs.DeleteKey(key);
+                    PlayerPrefs.Save();
+                    return true;
+                }
+                finally
+                {
+                    if (!deleted) switchingAccount = false;
+                }
+            }, "Account deleted. Close to return to Welcome.", "Could not delete the account. Check your credentials and connection.",
+                onDismissed: () =>
+                {
+                    if (deleted) UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(
+                        UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+                },
+                initial: "This permanently deletes this account and its journey. Enter your linked email and password.",
+                confirmRestore: true, confirmationMessage: "This is permanent. Tap Delete again to confirm.");
         }
 
         private void OpenAccount()

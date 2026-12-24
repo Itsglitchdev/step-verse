@@ -33,3 +33,4 @@ exports.refreshNextStopRankings = onValueWritten({
         }
     }));
 });
+exports.deleteNextStopAccount = require("./delete-account-function").deleteNextStopAccount;

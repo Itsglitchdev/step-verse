@@ -112,6 +112,35 @@ namespace StepVerse
             return snapshot.revision;
         }
 
+        [Serializable]
+        private sealed class DeleteAccountResponse
+        {
+            public DeleteAccountResult result;
+        }
+
+        [Serializable]
+        private sealed class DeleteAccountResult
+        {
+            public bool deleted;
+        }
+
+        internal static async Task DeleteAccount(FirebaseUser user)
+        {
+            const string endpoint = "https://asia-southeast1-stepverse-50cb4.cloudfunctions.net/deleteNextStopAccount";
+            string token = await WithDeadline(user.TokenAsync(true));
+            using var request = new UnityWebRequest(endpoint, "POST")
+            {
+                uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes("{\"data\":{}}")),
+                downloadHandler = new DownloadHandlerBuffer()
+            };
+            request.SetRequestHeader("Content-Type", "application/json");
+            request.SetRequestHeader("Authorization", "Bearer " + token);
+            await Send(request);
+            RequireSuccess(request, "account deletion");
+            var response = JsonUtility.FromJson<DeleteAccountResponse>(request.downloadHandler.text);
+            if (response?.result?.deleted != true) throw new InvalidOperationException("Account deletion was not confirmed.");
+        }
+
         private static async Task<string> SaveUrl(FirebaseUser user)
         {
             string token = await WithDeadline(user.TokenAsync(false));
