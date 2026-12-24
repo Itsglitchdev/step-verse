@@ -139,10 +139,14 @@ namespace StepVerse.Tests
                 progress.Add(1250, false, DateTime.Today, 10000, 10);
                 snapshot.GetField("progress").SetValue(save, progress);
                 snapshot.GetField("pending").SetValue(save, true);
+                snapshot.GetField("unshownWalkSteps").SetValue(save, 250);
+                snapshot.GetField("unshownWalkCoins").SetValue(save, 2L);
                 write.Invoke(null, new[] { id, save });
                 Assert.That(read.Invoke(null, new object[] { id + "-other" }), Is.Null);
                 var loaded = read.Invoke(null, new object[] { id });
                 Assert.That(snapshot.GetField("pending").GetValue(loaded), Is.True);
+                Assert.That(snapshot.GetField("unshownWalkSteps").GetValue(loaded), Is.EqualTo(250));
+                Assert.That(snapshot.GetField("unshownWalkCoins").GetValue(loaded), Is.EqualTo(2L));
                 Assert.That(((JourneyProgress)snapshot.GetField("progress").GetValue(loaded)).lifetimeSteps, Is.EqualTo(1250));
             }
             finally { PlayerPrefs.DeleteKey("NextStop.Pending." + id); PlayerPrefs.Save(); }

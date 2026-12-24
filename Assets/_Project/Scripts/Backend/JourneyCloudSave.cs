@@ -25,6 +25,8 @@ namespace StepVerse
             public int pronouns;
             public bool reserved;
             public bool pending;
+            public int unshownWalkSteps;
+            public long unshownWalkCoins;
             public JourneyProgress progress;
         }
 

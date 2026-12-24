@@ -138,6 +138,13 @@ namespace StepVerse
                 cloudReady = false;
             }
             progress = restored?.progress ?? pending?.progress ?? legacyProgress ?? new JourneyProgress();
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (restored == null)
+            {
+                walkingAwaySteps = pending?.unshownWalkSteps ?? 0;
+                walkingAwayCoins = pending?.unshownWalkCoins ?? 0;
+            }
+#endif
             if (!preview)
             {
                 var preferences = PlayerPrefs.HasKey(PreferencesKey)
@@ -466,12 +473,17 @@ namespace StepVerse
         private void PersistRecovery(bool pending)
         {
             if (preview || string.IsNullOrEmpty(uid) || !hasLocalBaseline) return;
-            JourneyCloudSave.StoreRecovery(uid, new JourneyCloudSave.Snapshot
+            var recovery = new JourneyCloudSave.Snapshot
             {
                 playerName = player, pronouns = pronoun, tag = displayHandle.Substring(displayHandle.LastIndexOf('#') + 1),
                 reserved = handleReserved, sensorDevice = deviceKey, revision = cloudRevision, progress = progress,
                 pending = pending
-            });
+            };
+#if UNITY_ANDROID && !UNITY_EDITOR
+            recovery.unshownWalkSteps = walkingAwaySteps;
+            recovery.unshownWalkCoins = walkingAwayCoins;
+#endif
+            JourneyCloudSave.StoreRecovery(uid, recovery);
         }
 
         private void CheckStoryReturn()
@@ -577,11 +589,16 @@ namespace StepVerse
             if (focused && !recapOnReading) return;
             walkingAwaySteps += progress.Today(Now).steps - before;
             walkingAwayCoins += progress.Coins - coinsBefore;
-            if (!focused) return;
+            if (!focused)
+            {
+                PersistRecovery(cloudDirty);
+                return;
+            }
             recapOnReading = false;
             ShowWalkRecap(walkingAwaySteps, walkingAwayCoins);
             walkingAwaySteps = 0;
             walkingAwayCoins = 0;
+            PersistRecovery(cloudDirty);
         }
 #endif
 
