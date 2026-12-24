@@ -1,3 +1,5 @@
+using StepVerse.Gameplay.Story;
+using StepVerse.UI;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -51,7 +53,9 @@ namespace StepVerse
         private JourneyProgress progress;
         private string player, displayHandle, uid, saveKey;
         private bool handleReserved;
-        private int pronoun, page, boardRequest, dayOffset;
+        private int pronoun, boardRequest, dayOffset;
+        private JourneyStoryController _story;
+        private JourneyStoryPresenter _storyPresenter;
         private string refreshedDay;
         private bool preview, offline, active;
         private BotModel bots;
@@ -88,7 +92,7 @@ namespace StepVerse
 #else
             debugAdd.onClick.AddListener(() => Credit(500, true));
 #endif
-            debugDay.onClick.AddListener(() => { dayOffset++; if (progress.AdvanceIfReady(Now, Goal, JourneyStories.Stories.Length)) page = 0; Refresh(); Save(); });
+            debugDay.onClick.AddListener(() => { dayOffset++; _story.AdvanceDay(Now); Refresh(); Save(); });
             foreach (var button in closeButtons)
             {
                 // Overlay close buttons already have a scene-authored listener.
@@ -166,11 +170,9 @@ namespace StepVerse
             }
             progress.days ??= new List<JourneyDay>();
             progress.sensor ??= new SavedSensorReading();
-            progress.episode = Mathf.Clamp(progress.episode, 0, JourneyStories.Stories.Length - 1);
-            if (progress.AdvanceIfReady(Now, Goal, JourneyStories.Stories.Length) && !preview) cloudDirty = true;
-            progress.EnableCornerChoice(Goal);
-            progress.EnableEpisodeChoices(Goal);
-            page = progress.ResumePage(gates);
+            _story = new JourneyStoryController(progress, gates);
+            _storyPresenter = new JourneyStoryPresenter(_story);
+            if (_story.Resume(Now) && !preview) cloudDirty = true;
             avatar.sprite = avatarPortraits != null && avatarPortraits.Length == portraits.Length ? avatarPortraits[choice] : portraits[choice];
             if (traveler != null) traveler.sprite = travelerPoses[choice];
             welcome.SetActive(false);
@@ -302,7 +304,7 @@ namespace StepVerse
             if (!preview && !cloudReady && !hasLocalBaseline) return;
             if (refreshedDay != Clock.Key(Now))
             {
-                if (progress.AdvanceIfReady(Now, Goal, JourneyStories.Stories.Length)) page = 0;
+                _story.AdvanceDay(Now);
                 Refresh();
                 Save();
             }
@@ -382,12 +384,8 @@ namespace StepVerse
         {
             if (!preview && !cloudReady && !hasLocalBaseline) return;
             if (delta <= 0) return;
-            int oldEpisode = progress.episode, oldPage = progress.Page(gates);
-            progress.Add(delta, simulated, Now, Goal, JourneyStories.Stories.Length);
-            int unlocked = progress.Page(gates);
-            if (progress.episode != oldEpisode || unlocked > oldPage)
+            if (_story.Credit(delta, simulated, Now))
             {
-                page = progress.ResumePage(gates);
                 MarkStoryReading();
                 Click();
                 if (Application.isMobilePlatform && !progress.vibrationOff) Handheld.Vibrate();
@@ -399,38 +397,27 @@ namespace StepVerse
         private void Refresh()
         {
             refreshedDay = Clock.Key(Now);
-            int unlocked = progress.ReadablePage(gates);
-            page = Math.Clamp(page, 0, unlocked);
-            int episode = progress.episode;
-
-            storyTitle.text = JourneyStories.Stories[episode][0];
-            var fork = JourneyStories.Forks[episode];
-            bool awaitingChoice = episode == 0
-                ? progress.cornerChoiceRequired && progress.cornerChoice == JourneyProgress.CornerChoice.None
-                : progress.HasEpisodeChoice && progress.EpisodeOption == 0;
-            bool choosing = page == fork.Page && awaitingChoice;
+            var story = _storyPresenter.Present(pronoun);
+            storyTitle.text = _storyPresenter.Title;
             if (cornerChoices != null)
             {
-                cornerChoices.SetActive(choosing);
-                if (choosing)
+                cornerChoices.SetActive(story.Choosing);
+                if (story.Choosing)
                 {
-                    chooseCompany.GetComponentInChildren<TMP_Text>().text = fork.First.Label;
-                    chooseWarmDrink.GetComponentInChildren<TMP_Text>().text = fork.Second.Label;
+                    chooseCompany.GetComponentInChildren<TMP_Text>().text = story.FirstChoice;
+                    chooseWarmDrink.GetComponentInChildren<TMP_Text>().text = story.SecondChoice;
                 }
             }
-            bool outdoorRain = episode == 2 || episode == 3 || episode == 6 || (episode == 0 && page == 0);
-            if (rainLayer != null) rainLayer.gameObject.SetActive(outdoorRain);
-            if (lightLayer != null) lightLayer.gameObject.SetActive(!outdoorRain);
+            if (rainLayer != null) rainLayer.gameObject.SetActive(story.Rain);
+            if (lightLayer != null) lightLayer.gameObject.SetActive(!story.Rain);
             var textMin = storyText.rectTransform.anchorMin;
-            storyText.rectTransform.anchorMin = new Vector2(textMin.x, choosing ? .53f : .31f);
-            storyText.text = choosing ? fork.Prompt :
-                JourneyStories.Page(episode, page, pronoun, progress.cornerChoice, progress.EpisodeOption);
-            pageLabel.text = $"{page + 1} / {gates.Length}";
-            if (nextGate != null)
-                nextGate.text = choosing ? "Choose what to do" : page < unlocked ? "Swipe to turn page" :
-                    page == gates.Length - 1 ? "Story complete" : $"Next page at {JourneyIdentity.Compact(gates[unlocked + 1])} steps";
-            if (nextGateIcon != null) nextGateIcon.SetActive(!choosing && page == unlocked && unlocked < gates.Length - 1);
-            storyArt.sprite = cornerInterior != null && (episode == 0 && page > 0 || episode == 8) ? cornerInterior :
+            storyText.rectTransform.anchorMin = new Vector2(textMin.x, story.Choosing ? .53f : .31f);
+            storyText.text = story.Text;
+            pageLabel.text = story.PageLabel;
+            if (nextGate != null) nextGate.text = story.Gate;
+            if (nextGateIcon != null) nextGateIcon.SetActive(story.ShowLock);
+            int episode = _story.Episode;
+            storyArt.sprite = cornerInterior != null && story.Interior ? cornerInterior :
                 locations[episode < locations.Length ? episode : 0];
             var cover = storyArt.GetComponent<AspectRatioFitter>();
             if (cover != null) cover.aspectRatio = storyArt.sprite.rect.width / storyArt.sprite.rect.height;
@@ -441,8 +428,8 @@ namespace StepVerse
             if (streak != null) streak.text = progress.CurrentStreak(Now, Goal).ToString();
             if (profileView != null)
                 profileView.Refresh(displayHandle, avatar.sprite, progress, Now, Goal, !preview && !handleReserved);
-            previous.interactable = page > 0;
-            next.interactable = page < unlocked;
+            previous.interactable = story.Previous;
+            next.interactable = story.Next;
             if (preview) source.text = "SIMULATED · preview";
             else if (offline) source.text = "Offline · saved journey";
         }
@@ -476,10 +463,7 @@ namespace StepVerse
 
         private void ChooseStoryOption(int option)
         {
-            if (!active || pageTurn != null || page != JourneyStories.Forks[progress.episode].Page) return;
-            bool chosen = progress.episode == 0 ? progress.ChooseAtCorner((JourneyProgress.CornerChoice)option, gates) :
-                progress.ChooseEpisodeOption(option, gates);
-            if (!chosen) return;
+            if (!active || pageTurn != null || !_story.Choose(option)) return;
             Click();
             Save();
             Refresh();
@@ -487,19 +471,18 @@ namespace StepVerse
 
         private void MarkStoryReading()
         {
-            if (progress.RecordReading(page, gates)) Save();
+            if (_story.RecordReading()) Save();
         }
 
         private void TurnPage(int direction)
         {
             if (!active || pageTurn != null || profile.activeSelf || leaderboard.activeSelf ||
                 settings.activeSelf || debug.activeSelf || (storyReturn != null && storyReturn.activeSelf)) return;
-            int target = page + direction;
-            if (target < 0 || target > progress.ReadablePage(gates)) return;
+            if (!_story.TryGetTurnTarget(direction, out int target)) return;
             Click();
             if (storyPanel == null)
             {
-                page = target;
+                _story.ShowPage(target);
                 Refresh();
                 MarkStoryReading();
                 return;
@@ -521,11 +504,10 @@ namespace StepVerse
                 pageRect.anchoredPosition = restingPosition - Vector2.right * direction * 46 * t;
                 yield return null;
             }
-            page = target;
+            _story.ShowPage(target);
             Refresh();
-            int option = progress.episode == 0 ? (int)progress.cornerChoice : progress.EpisodeOption;
-            bool reveal = direction > 0 && option != 0 &&
-                target == JourneyStories.Forks[progress.episode].Page + 1;
+            int option = _story.SelectedOption;
+            bool reveal = _story.IsOutcomeReveal(target, direction);
             var pose = traveler != null ? traveler.rectTransform : null;
             Vector3 restingScale = pose != null ? pose.localScale : Vector3.one;
             if (reveal) duration = .42f;
@@ -588,7 +570,7 @@ namespace StepVerse
         {
             if (storyReturn == null || storyReturn.activeSelf || (walkRecap != null && walkRecap.activeSelf) ||
                 settings.activeSelf || leaderboard.activeSelf || profile.activeSelf || debug.activeSelf) return;
-            if (progress.HasFinishedJourney(Goal, JourneyStories.Stories.Length) && storyReturnTitle != null && storyReturnAction != null)
+            if (_story.IsJourneyComplete && storyReturnTitle != null && storyReturnAction != null)
             {
                 string completionKey = saveKey + ".JourneyComplete";
                 if (!PlayerPrefs.HasKey(completionKey))
@@ -609,7 +591,7 @@ namespace StepVerse
             if (missedStreak == null) return;
             string key = saveKey + ".StoryReturn";
             if (PlayerPrefs.GetString(key, "") == missedStreak) return;
-            var title = JourneyStories.Stories[progress.episode][0];
+            var title = _storyPresenter.Title;
             string remaining = JourneyIdentity.Compact(Goal - progress.episodeSteps);
             if (storyReturnTitle != null) storyReturnTitle.text = "Your train’s still here.";
             if (storyReturnAction != null) storyReturnAction.text = "Continue reading";
@@ -687,13 +669,8 @@ namespace StepVerse
             long coinsBefore = progress.Coins;
             if (delta > 0 || healthTotal.HasValue)
             {
-                int oldPage = progress.Page(gates);
-                int oldEpisode = progress.episode;
-                progress.CreditWalking(Now, deviceKey, delta, healthTotal, Goal, JourneyStories.Stories.Length);
-                int unlocked = progress.Page(gates);
-                if (progress.episode != oldEpisode || unlocked > oldPage)
+                if (_story.CreditWalking(Now, deviceKey, delta, healthTotal))
                 {
-                    page = progress.ResumePage(gates);
                     MarkStoryReading();
                     Click();
                     if (!progress.vibrationOff) Handheld.Vibrate();
@@ -866,7 +843,7 @@ namespace StepVerse
                     throw new InvalidOperationException("A known cloud save disappeared.");
                 if (remote != null && pendingUpload)
                 {
-                    progress.ReconcileWalkingHistory(remote.progress, Now, Goal, JourneyStories.Stories.Length);
+                    _story.ReconcileWalkingHistory(remote.progress, Now);
                     remote.progress = progress;
                     remote.sensorDevice = deviceKey;
                 }
