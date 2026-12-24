@@ -51,7 +51,6 @@ namespace StepVerse
         private string refreshedDay;
         private bool preview, offline, active;
         private BotModel bots;
-        private double nextPublish;
         private AndroidSensorStepProvider sensor;
         private SensorReadingProcessor processor;
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -314,11 +313,7 @@ namespace StepVerse
             }
 #endif
             CheckStoryReturn();
-            if (!preview && cloudReady && !offline && handleReserved && Time.unscaledTimeAsDouble >= nextPublish)
-            {
-                nextPublish = Time.unscaledTimeAsDouble + 15;
-                _ = PublishScores();
-            }
+
         }
 
         private void OnApplicationFocus(bool focus)
@@ -633,31 +628,6 @@ namespace StepVerse
         private DateTime PeriodStart(int choice) => choice == 0 ? Now.Date :
             choice == 1 ? WeekKey.Start(Now) : new DateTime(Now.Year, Now.Month, 1);
         private string PeriodPath(int choice) => "nextStopLeaderboard/" + (choice == 0 ? "daily" : choice == 1 ? "weekly" : "monthly") + "/" + Clock.Key(PeriodStart(choice));
-        private bool publishingScores;
-
-        private async Task PublishScores()
-        {
-            if (publishingScores) return;
-            publishingScores = true;
-            string account = uid;
-            try
-            {
-                var auth = await NextStopWelcomeView.GetAuth();
-                var user = auth.CurrentUser;
-                if (user == null || user.UserId != account || this == null || switchingAccount) return;
-                string token = await user.TokenAsync(false);
-                for (int i = 0; i < 3; i++)
-                {
-                    if (this == null || switchingAccount || uid != account) return;
-                    int score = progress.Total(PeriodStart(i), Now, true);
-                    await JourneyCloudSave.PublishRanking(token, PeriodPath(i), account,
-                        new JourneyCloudSave.Score { name = displayHandle, steps = score, pronoun = pronoun });
-                }
-            }
-            catch (Exception error) { Debug.LogWarning($"Journey leaderboard sync: {error.GetBaseException().GetType().Name}"); }
-            finally { publishingScores = false; }
-        }
-
         private bool IsCurrentBoardRequest(int request, string account) =>
             this != null && request == boardRequest && leaderboard.activeInHierarchy &&
             !switchingAccount && uid == account;
@@ -706,12 +676,13 @@ namespace StepVerse
             }
 
             if (!IsCurrentBoardRequest(request, account)) return;
-            int stepsForPeriod = progress.Total(start, now, online);
-            var ownEntry = entries.Find(row => row.id == playerId);
-            if (ownEntry == null)
-                entries.Add(new LeagueEntry { id = playerId, handle = displayHandle, steps = stepsForPeriod });
-            else
-                ownEntry.steps = Math.Max(ownEntry.steps, stepsForPeriod);
+            if (!online)
+                entries.Add(new LeagueEntry
+                {
+                    id = playerId, handle = displayHandle, steps = progress.Total(start, now, false)
+                });
+            else if (!entries.Exists(row => row.id == playerId))
+                message = "Awaiting your first ranked save";
             AddLeaderboardBots(entries, start, now);
             var ordered = LeagueEngine.Rank(entries);
             rankings.Show(ordered, LeagueEngine.Position(ordered, playerId), message);

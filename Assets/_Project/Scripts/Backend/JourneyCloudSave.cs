@@ -159,15 +159,6 @@ namespace StepVerse
             return entries;
         }
 
-        internal static async Task PublishRanking(string token, string periodPath, string uid, Score score)
-        {
-            string url = AuthenticatedUrl(periodPath + "/" + Uri.EscapeDataString(uid), token);
-            using var request = UnityWebRequest.Put(url, Encoding.UTF8.GetBytes(JsonUtility.ToJson(score)));
-            request.SetRequestHeader("Content-Type", "application/json");
-            await Send(request);
-            RequireSuccess(request, "leaderboard write");
-        }
-
         private static async Task<bool> SendWhileCurrent(UnityWebRequest request, Func<bool> isCurrent)
         {
             request.timeout = RequestTimeoutSeconds;
