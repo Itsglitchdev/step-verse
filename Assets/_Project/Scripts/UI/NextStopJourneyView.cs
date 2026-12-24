@@ -1,4 +1,5 @@
 using StepVerse.Gameplay.Story;
+using StepVerse.Gameplay.Walking;
 using StepVerse.UI;
 using System;
 using System.Collections;
@@ -42,9 +43,6 @@ namespace StepVerse
         private bool cloudReady, cloudBusy, cloudDirty, switchingAccount, cloudConflict;
         private string linkedEmail, cloudRevision, deviceKey;
         private JourneyProgress legacyProgress;
-        private bool recapOnReading = true;
-        private int walkingAwaySteps;
-        private long walkingAwayCoins;
         private const string DeviceKey = "NextStop.SensorDevice";
         private const string PreferencesKey = "NextStop.DeviceSettings";
         private double nextCloudSave;
@@ -53,29 +51,27 @@ namespace StepVerse
         private JourneyProgress progress;
         private string player, displayHandle, uid, saveKey;
         private bool handleReserved;
-        private int pronoun, boardRequest, dayOffset;
+        private int pronoun, boardRequest;
+        private readonly Clock _clock = new();
+        private JourneyWalkingCoordinator _walking;
         private JourneyStoryController _story;
         private JourneyStoryPresenter _storyPresenter;
-        private string refreshedDay;
         private bool preview, offline, active;
         private BotModel bots;
         private double nextPublish;
-        private AndroidSensorStepProvider sensor;
-        private SensorReadingProcessor processor;
-#if UNITY_ANDROID && !UNITY_EDITOR
-        private bool sensorStarted;
-        private AndroidJavaObject healthReading;
-        private string healthDay;
-        private double nextHealthRead;
-        private bool healthAvailable;
-        private const string HealthStepPermission = "android.permission.health.READ_STEPS";
-#endif
-        private bool focused = true;
-        private DateTime Now => DateTime.Now.AddDays(dayOffset);
+        private DateTime Now => _clock.Now;
         private int Goal => gates[gates.Length - 1];
 
         private void Awake()
         {
+            _walking = new JourneyWalkingCoordinator(_clock);
+            _walking.StepsCredited += OnStepsCredited;
+            _walking.StatusChanged += status => source.text = status;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            _walking.SensorBaselineChanged += Save;
+            _walking.RecapChanged += () => PersistRecovery(cloudDirty);
+            _walking.WalkRecapReady += ShowWalkRecap;
+#endif
             bots = new BotModel(stepConfig.Rules.pivot, stepConfig.ItemCatalog?.items ?? Array.Empty<ItemDefinition>());
             avatarButton.onClick.AddListener(() => { Refresh(); profile.SetActive(true); Click(); });
             leaderboardButton.onClick.AddListener(() => { leaderboard.SetActive(true); SelectPeriod(0); Click(); });
@@ -90,9 +86,9 @@ namespace StepVerse
 #if UNITY_EDITOR
             debugAdd.onClick.AddListener(() => SimulateStepsFromEditor(500));
 #else
-            debugAdd.onClick.AddListener(() => Credit(500, true));
+            debugAdd.onClick.AddListener(() => SimulateSteps(500));
 #endif
-            debugDay.onClick.AddListener(() => { dayOffset++; _story.AdvanceDay(Now); Refresh(); Save(); });
+            debugDay.onClick.AddListener(() => { _clock.AdvanceDay(); _walking.RollDay(); Refresh(); Save(); });
             foreach (var button in closeButtons)
             {
                 // Overlay close buttons already have a scene-authored listener.
@@ -155,8 +151,7 @@ namespace StepVerse
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (restored == null)
             {
-                walkingAwaySteps = pending?.unshownWalkSteps ?? 0;
-                walkingAwayCoins = pending?.unshownWalkCoins ?? 0;
+                _walking.RestoreRecap(pending?.unshownWalkSteps ?? 0, pending?.unshownWalkCoins ?? 0);
             }
 #endif
             if (!preview)
@@ -173,6 +168,7 @@ namespace StepVerse
             _story = new JourneyStoryController(progress, gates);
             _storyPresenter = new JourneyStoryPresenter(_story);
             if (_story.Resume(Now) && !preview) cloudDirty = true;
+            _walking.Attach(_story, deviceKey);
             avatar.sprite = avatarPortraits != null && avatarPortraits.Length == portraits.Length ? avatarPortraits[choice] : portraits[choice];
             if (traveler != null) traveler.sprite = travelerPoses[choice];
             welcome.SetActive(false);
@@ -189,7 +185,7 @@ namespace StepVerse
             accountLabel.text = "Link Account";
             SetCloudStatus(preview ? "Editor preview" : AccountStatus("Connecting to cloud…"));
             ApplyAudio();
-            if (hasLocalBaseline) StartSensor();
+            if (hasLocalBaseline) _walking.StartSensors(stepConfig, preview);
             Refresh();
             MarkStoryReading();
             if (signIn != null)
@@ -214,16 +210,14 @@ namespace StepVerse
         public async void SimulateStepsFromEditor(int steps)
         {
             if (!CanSimulateFromEditor || steps <= 0 || !await EnableCloudSimulation()) return;
-            Credit(steps, true);
+            SimulateSteps(steps);
             await SaveCloud();
         }
 
         public async void SimulateStreakFromEditor(int days)
         {
             if (!CanSimulateFromEditor || days <= 0 || !await EnableCloudSimulation()) return;
-            for (int i = days - 1; i > 0; i--)
-                progress.AddHistoricalSimulatedGoal(Now.AddDays(-i), Goal);
-            Credit(Math.Max(0, Goal - progress.Today(Now).steps), true);
+            _walking.SimulateStreak(days);
             Save();
             Refresh();
             await SaveCloud();
@@ -276,21 +270,6 @@ namespace StepVerse
             NextStopWelcomeView.RememberAccount(player, pronoun, uid, tag, handleReserved);
         }
 
-        private void StartSensor()
-        {
-#if UNITY_ANDROID && !UNITY_EDITOR
-            if (preview) return;
-            const string permission = "android.permission.ACTIVITY_RECOGNITION";
-            sensor = new AndroidSensorStepProvider(stepConfig.Rules.pivot.androidStepSensorType);
-            if (!sensor.IsAvailable) { source.text = "Step sensor unavailable"; return; }
-            processor = new SensorReadingProcessor(progress.sensor, new StepValidator(stepConfig.Rules));
-            if (sensor.Api >= stepConfig.Rules.pivot.androidPermissionApi && !UnityEngine.Android.Permission.HasUserAuthorizedPermission(permission))
-                UnityEngine.Android.Permission.RequestUserPermission(permission);
-#else
-            source.text = "SIMULATED · editor preview";
-#endif
-        }
-
         private void Update()
         {
             if (!active || switchingAccount) return;
@@ -302,29 +281,12 @@ namespace StepVerse
                 else if (cloudDirty) _ = SaveCloud();
             }
             if (!preview && !cloudReady && !hasLocalBaseline) return;
-            if (refreshedDay != Clock.Key(Now))
+            if (_walking.RollDay())
             {
-                _story.AdvanceDay(Now);
                 Refresh();
                 Save();
             }
-#if UNITY_ANDROID && !UNITY_EDITOR
-            PollHealthSteps();
-            if (sensor != null && sensor.IsAvailable)
-            {
-                if (!sensorStarted && (sensor.Api < stepConfig.Rules.pivot.androidPermissionApi ||
-                    UnityEngine.Android.Permission.HasUserAuthorizedPermission("android.permission.ACTIVITY_RECOGNITION")))
-                    sensorStarted = sensor.Start();
-                if (sensorStarted && sensor.Take(out long total, out double timestamp))
-                {
-                    var result = processor.Process(Clock.Key(Now), total, timestamp, focused && !recapOnReading);
-                    if (!healthAvailable && (result.AcceptedDelta > 0 || healthReading == null))
-                        CreditWalkingSteps(result.AcceptedDelta);
-                    Save();
-                }
-                if (!healthAvailable) source.text = sensorStarted ? "REAL STEPS" : "Allow activity permission";
-            }
-#endif
+            _walking.PollSensors();
             CheckStoryReturn();
             if (!preview && cloudReady && !offline && handleReserved && Time.unscaledTimeAsDouble >= nextPublish)
             {
@@ -335,17 +297,10 @@ namespace StepVerse
 
         private void OnApplicationFocus(bool focus)
         {
-            focused = focus;
+            _walking?.SetFocused(focus);
             if (!active) return;
             if (focus)
             {
-                recapOnReading = true;
-#if UNITY_ANDROID && !UNITY_EDITOR
-                healthReading?.Dispose();
-                healthReading = null;
-                healthAvailable = false;
-                nextHealthRead = 0;
-#endif
                 if (!preview && !cloudReady && !cloudConflict) _ = RefreshAccountState();
                 return;
             }
@@ -364,27 +319,25 @@ namespace StepVerse
             {
                 nextCloudSave = 0;
                 if (!preview && cloudDirty) _ = SaveCloud();
-                recapOnReading = true;
-#if UNITY_ANDROID && !UNITY_EDITOR
-                nextHealthRead = 0;
-#endif
+                _walking.ResumeSensors();
             }
         }
 
         private void OnDestroy()
         {
-            sensor?.Dispose();
-#if UNITY_ANDROID && !UNITY_EDITOR
-            healthReading?.Dispose();
-#endif
+            _walking?.Dispose();
             if (active && !switchingAccount) Save();
         }
 
-        private void Credit(int delta, bool simulated)
+        private void SimulateSteps(int delta)
         {
             if (!preview && !cloudReady && !hasLocalBaseline) return;
-            if (delta <= 0) return;
-            if (_story.Credit(delta, simulated, Now))
+            _walking.SimulateSteps(delta);
+        }
+
+        private void OnStepsCredited(bool unlocked)
+        {
+            if (unlocked)
             {
                 MarkStoryReading();
                 Click();
@@ -396,7 +349,6 @@ namespace StepVerse
 
         private void Refresh()
         {
-            refreshedDay = Clock.Key(Now);
             var story = _storyPresenter.Present(pronoun);
             storyTitle.text = _storyPresenter.Title;
             if (cornerChoices != null)
@@ -560,8 +512,8 @@ namespace StepVerse
                 pending = pending
             };
 #if UNITY_ANDROID && !UNITY_EDITOR
-            recovery.unshownWalkSteps = walkingAwaySteps;
-            recovery.unshownWalkCoins = walkingAwayCoins;
+            recovery.unshownWalkSteps = _walking.UnshownSteps;
+            recovery.unshownWalkCoins = _walking.UnshownCoins;
 #endif
             JourneyCloudSave.StoreRecovery(uid, recovery);
         }
@@ -612,87 +564,9 @@ namespace StepVerse
 
         private void OpenHealthSettings()
         {
-#if UNITY_ANDROID && !UNITY_EDITOR
-            using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-            using var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
-            using var bridge = new AndroidJavaClass("com.saurav.stepverse.JourneyHealthPermissionsActivity");
-            bridge.CallStatic("open", activity);
-#else
-            SetCloudStatus(AccountStatus("Health Connect step import is available on Android 14 or later."));
-#endif
+            if (!JourneyWalkingCoordinator.TryOpenHealthSettings())
+                SetCloudStatus(AccountStatus("Health Connect step import is available on Android 14 or later."));
         }
-
-#if UNITY_ANDROID && !UNITY_EDITOR
-        private void PollHealthSteps()
-        {
-            if (!focused || sensor == null || sensor.Api < 34) return;
-            if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(HealthStepPermission))
-            {
-                healthAvailable = false;
-                return;
-            }
-            try
-            {
-                if (healthReading != null)
-                {
-                    long total = healthReading.Call<long>("result");
-                    if (total == -1 && Time.unscaledTimeAsDouble < nextHealthRead) return;
-                    healthReading.Dispose();
-                    healthReading = null;
-                    healthAvailable = total >= 0 && healthDay == Clock.Key(Now);
-                    if (healthAvailable)
-                    {
-                        source.text = "REAL STEPS · Health Connect";
-                        CreditWalkingSteps(0, (int)Math.Min(int.MaxValue, total));
-                    }
-                }
-                if (Time.unscaledTimeAsDouble < nextHealthRead) return;
-                nextHealthRead = Time.unscaledTimeAsDouble + 30;
-                using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-                using var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
-                healthReading = new AndroidJavaObject("com.saurav.stepverse.JourneyHealthSteps", activity);
-                healthDay = Clock.Key(Now);
-                healthReading.Call("read", new DateTimeOffset(Now.Date).ToUnixTimeMilliseconds(),
-                    new DateTimeOffset(Now).ToUnixTimeMilliseconds());
-            }
-            catch (AndroidJavaException)
-            {
-                healthReading?.Dispose();
-                healthReading = null;
-                healthAvailable = false;
-            }
-        }
-
-        private void CreditWalkingSteps(int delta, int? healthTotal = null)
-        {
-            int before = progress.Today(Now).steps;
-            long coinsBefore = progress.Coins;
-            if (delta > 0 || healthTotal.HasValue)
-            {
-                if (_story.CreditWalking(Now, deviceKey, delta, healthTotal))
-                {
-                    MarkStoryReading();
-                    Click();
-                    if (!progress.vibrationOff) Handheld.Vibrate();
-                }
-                Save();
-                Refresh();
-            }
-            if (focused && !recapOnReading) return;
-            walkingAwaySteps += progress.Today(Now).steps - before;
-            walkingAwayCoins += progress.Coins - coinsBefore;
-            if (!focused)
-            {
-                PersistRecovery(cloudDirty);
-                return;
-            }
-            recapOnReading = false;
-            ShowWalkRecap(walkingAwaySteps, walkingAwayCoins);
-            walkingAwaySteps = 0;
-            walkingAwayCoins = 0;
-            PersistRecovery(cloudDirty);
-        }
-#endif
 
         private void Click() { if (effects != null && !progress.soundOff) effects.Play(); }
         private void ApplyAudio() { if (soundtrack != null) { if (progress.musicOff) soundtrack.Stop(); else if (!soundtrack.isPlaying) soundtrack.Play(); } }
@@ -957,17 +831,9 @@ namespace StepVerse
 
         private void RestoreProgress(JourneyCloudSave.Snapshot snapshot)
         {
-            sensor?.Dispose();
-            sensor = null;
-#if UNITY_ANDROID && !UNITY_EDITOR
-            sensorStarted = false;
-            healthReading?.Dispose();
-            healthReading = null;
-            healthAvailable = false;
-            nextHealthRead = 0;
-#endif
+            _walking.StopSensors();
             active = false;
-            dayOffset = 0;
+            _clock.AdvanceDays(-_clock.DayOffset);
             Open(snapshot.playerName, snapshot.pronouns, uid, false, false, snapshot.tag, snapshot.reserved, snapshot);
         }
 

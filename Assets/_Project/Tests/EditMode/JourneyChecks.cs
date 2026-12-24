@@ -513,6 +513,18 @@ namespace StepVerse.Tests
             GameObject.Find("Next page").GetComponent<Button>().onClick.Invoke();
             yield return new WaitForSecondsRealtime(.7f);
             Assert.That(GameObject.Find("Story text").GetComponent<TMP_Text>().text, Does.Contain("constellation"));
+            GameObject.Find("Debug").GetComponent<Button>().onClick.Invoke();
+            var walk = GameObject.Find("Add 500 steps").GetComponent<Button>();
+            for (int i = 0; i < 20; i++)
+            {
+                walk.onClick.Invoke();
+            }
+            Assert.That(GameObject.Find("Steps").GetComponent<TMP_Text>().text, Is.EqualTo("10,000 / 10,000"));
+            Assert.That(GameObject.Find("Page").GetComponent<TMP_Text>().text, Is.EqualTo("12 / 12"));
+            GameObject.Find("Advance day").GetComponent<Button>().onClick.Invoke();
+            Assert.That(GameObject.Find("Steps").GetComponent<TMP_Text>().text, Is.EqualTo("0 / 10,000"));
+            Assert.That(GameObject.Find("Story title").GetComponent<TMP_Text>().text, Is.EqualTo("The Unsent Message"));
+            Assert.That(GameObject.Find("Page").GetComponent<TMP_Text>().text, Is.EqualTo("1 / 12"));
             PlayerPrefs.DeleteKey("NextStop.Progress." + name + ".1.StoryReturn");
 
             PlayerPrefs.DeleteKey("TheNextStop.Welcome.Preview");
