@@ -81,7 +81,7 @@ namespace StepVerse.Editor
             track.fillOrigin = 2;
             track.fillAmount = 0;
             PutIcon(goal.transform, "Walking shoe", ImportNextStopSprite("Walking shoe"), .20f, .55f, .80f, .91f);
-            var steps = Text(goal.transform, "Steps", "0 / 10k", 28, .065f, .30f, .935f, .56f, Cream);
+            var steps = Text(goal.transform, "Steps", "0 / 10,000", 28, .065f, .30f, .935f, .56f, Cream);
             steps.enableAutoSizing = true; steps.fontSizeMin = 16; steps.fontSizeMax = 28;
             steps.textWrappingMode = TextWrappingModes.NoWrap;
             steps.fontStyle = FontStyles.Bold;
@@ -158,6 +158,14 @@ namespace StepVerse.Editor
             var recapOverlay = recap.transform.parent.gameObject;
             recapOverlay.SetActive(false);
 
+            var returning = JourneyModal(content.transform, "Story return", "Story return panel", .31f, .69f);
+            Text(returning.transform, "Story return title", "Your train’s still here.", 53, .08f, .71f, .92f, .93f, Cream).fontStyle = FontStyles.Bold;
+            var returningDetails = Text(returning.transform, "Story return details", "", 43, .10f, .30f, .90f, .71f, Cream);
+            var dismissReturn = JourneyButton(returning.transform, "Continue reading", "Continue reading", .20f, .095f, .80f, .27f);
+            StyleJourneyAction(dismissReturn);
+            var storyReturn = returning.transform.parent.gameObject;
+            storyReturn.SetActive(false);
+
             var debug = JourneyPlate(content.transform, "Debug panel", .12f, .34f, .88f, .61f);
             Text(debug.transform, "Debug title", "Simulated steps", 45, .03f, .74f, .82f, .97f, Cream);
             var debugClose = JourneyButton(debug.transform, "Close debug", "X", .83f, .76f, .96f, .96f);
@@ -178,7 +186,7 @@ namespace StepVerse.Editor
                 "avatarButton", profileButton, "leaderboardButton", board, "settingsButton", preferences,
                 "previous", previous, "next", next, "debugOpen", debugOpen, "debugAdd", add, "debugDay", day, "link", link,
                 "periodButtons", filters, "closeButtons", new[] { debugClose },
-                "sound", sound, "music", music, "vibration", vibration, "effects", effects, "soundtrack", audio, "accountForm", account, "signInForm", signInForm, "signIn", signIn, "cloudStatus", cloud, "retryCloudSave", retry, "healthSettings", health, "walkRecap", recapOverlay, "recapDetails", details, "dismissRecap", dismissRecap,
+                "sound", sound, "music", music, "vibration", vibration, "effects", effects, "soundtrack", audio, "accountForm", account, "signInForm", signInForm, "signIn", signIn, "cloudStatus", cloud, "retryCloudSave", retry, "healthSettings", health, "walkRecap", recapOverlay, "recapDetails", details, "dismissRecap", dismissRecap, "storyReturn", storyReturn, "storyReturnDetails", returningDetails, "dismissStoryReturn", dismissReturn,
                 "stepConfig", AssetDatabase.LoadAssetAtPath<GameConfig>(Project + "/ScriptableObjects/GameConfig.asset"));
             foreach (var panel in new[] { profileView.gameObject, ranking.gameObject, settings.transform.parent.gameObject, debug.gameObject, content.gameObject })
                 panel.SetActive(false);

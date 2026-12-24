@@ -148,6 +148,21 @@ namespace StepVerse.Tests
             finally { PlayerPrefs.DeleteKey("NextStop.Pending." + id); PlayerPrefs.Save(); }
         }
 
+        [Test]
+        public void MissedDailyGoalKeepsTheStoryAndResetsOnlyTheStreak()
+        {
+            var day = new DateTime(2026, 12, 23);
+            var progress = new JourneyProgress();
+            progress.Add(10000, false, day.AddDays(-2), 10000, 10);
+            progress.Add(6000, false, day.AddDays(-1), 10000, 10);
+            Assert.That(progress.StoryReturnMilestone(day.AddDays(-1), 10000), Is.Null);
+            Assert.That(progress.CurrentStreak(day, 10000), Is.Zero);
+            Assert.That(progress.LongestStreak(10000), Is.EqualTo(1));
+            Assert.That(progress.Today(day).steps, Is.Zero);
+            Assert.That(progress.episodeSteps, Is.EqualTo(6000));
+            Assert.That(progress.StoryReturnMilestone(day, 10000), Is.EqualTo(Clock.Key(day.AddDays(-2))));
+        }
+
         [UnityTest]
         public IEnumerator WelcomeOpensJourneyAndStepsUnlockPages()
         {
@@ -286,10 +301,10 @@ namespace StepVerse.Tests
             GameObject.Find("Avatar").GetComponent<Button>().onClick.Invoke();
             Assert.That(GameObject.Find("Profile handle").GetComponent<TMP_Text>().text, Is.EqualTo(handle));
             GameObject.Find("Close profile").GetComponent<Button>().onClick.Invoke();
-            Assert.That(GameObject.Find("Steps").GetComponent<TMP_Text>().text, Is.EqualTo("1k / 10k"));
+            Assert.That(GameObject.Find("Steps").GetComponent<TMP_Text>().text, Is.EqualTo("1,000 / 10,000"));
             Assert.That(GameObject.Find("Page").GetComponent<TMP_Text>().text, Is.EqualTo("2 / 12"));
             Assert.That(UnityEditor.EditorApplication.ExecuteMenuItem("StepVerse/The Next Stop/Simulate/Add 500 Steps"), Is.True);
-            Assert.That(GameObject.Find("Steps").GetComponent<TMP_Text>().text, Is.EqualTo("1.5k / 10k"));
+            Assert.That(GameObject.Find("Steps").GetComponent<TMP_Text>().text, Is.EqualTo("1,500 / 10,000"));
             var journey = UnityEngine.Object.FindAnyObjectByType<NextStopJourneyView>();
             typeof(NextStopJourneyView).GetMethod("ShowWalkRecap", System.Reflection.BindingFlags.Instance |
                 System.Reflection.BindingFlags.NonPublic).Invoke(journey, new object[] { 500, 5L });
@@ -301,6 +316,24 @@ namespace StepVerse.Tests
             Assert.That(GameObject.Find("Current streak value").GetComponent<TMP_Text>().text, Is.EqualTo("3 days"));
             Assert.That(GameObject.Find("Lifetime steps value").GetComponent<TMP_Text>().text, Is.EqualTo("30k"));
             GameObject.Find("Close profile").GetComponent<Button>().onClick.Invoke();
+
+            var stored = new JourneyProgress();
+            stored.Add(10000, false, DateTime.Today.AddDays(-2), 10000, 10);
+            stored.Add(6000, false, DateTime.Today.AddDays(-1), 10000, 10);
+            PlayerPrefs.SetString("NextStop.Progress." + name + ".1", JsonUtility.ToJson(stored));
+            // Open from the saved progress without letting the previous view overwrite the fixture.
+            var oldJourney = UnityEngine.Object.FindAnyObjectByType<NextStopJourneyView>();
+            typeof(NextStopJourneyView).GetField("active", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic).SetValue(oldJourney, false);
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(
+                "Assets/_Project/Scenes/NextStop/Welcome.unity");
+            yield return null;
+            Assert.That(GameObject.Find("Steps").GetComponent<TMP_Text>().text, Is.EqualTo("0 / 10,000"));
+            Assert.That(GameObject.Find("Story return title").GetComponent<TMP_Text>().text, Is.EqualTo("Your train’s still here."));
+            Assert.That(GameObject.Find("Story return details").GetComponent<TMP_Text>().text, Does.Contain("4k steps"));
+            GameObject.Find("Continue reading").GetComponent<Button>().onClick.Invoke();
+            Assert.That(GameObject.Find("Story return panel"), Is.Null);
+            PlayerPrefs.DeleteKey("NextStop.Progress." + name + ".1.StoryReturn");
 
             PlayerPrefs.DeleteKey("TheNextStop.Welcome.Preview");
             PlayerPrefs.DeleteKey("NextStop.Progress." + name + ".1");

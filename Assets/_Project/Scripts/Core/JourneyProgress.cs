@@ -86,6 +86,14 @@ namespace StepVerse
             return count;
         }
 
+        public string StoryReturnMilestone(DateTime now, int goal)
+        {
+            if (episodeSteps >= goal || CurrentStreak(now, goal) > 0) return null;
+            string beforeYesterday = Clock.Key(now.Date.AddDays(-2));
+            return days.Where(day => day.steps >= goal && string.CompareOrdinal(day.date, beforeYesterday) <= 0)
+                .Select(day => day.date).OrderByDescending(date => date, StringComparer.Ordinal).FirstOrDefault();
+        }
+
         public JourneyDay Today(DateTime date)
         {
             string key = Clock.Key(date);

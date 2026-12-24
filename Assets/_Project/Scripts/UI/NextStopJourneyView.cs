@@ -12,7 +12,7 @@ namespace StepVerse
     /// <summary>Owns the authored journey screen, local story save and step-counting lifecycle.</summary>
     public sealed class NextStopJourneyView : MonoBehaviour
     {
-        [SerializeField] private GameObject welcome, content, profile, leaderboard, settings, debug, walkRecap;
+        [SerializeField] private GameObject welcome, content, profile, leaderboard, settings, debug, walkRecap, storyReturn;
         [SerializeField] private Image avatar, storyArt, ring, traveler;
         [SerializeField] private JourneyProfileView profileView;
         [SerializeField] private Sprite[] portraits, avatarPortraits, locations, travelerPoses;
@@ -28,8 +28,9 @@ namespace StepVerse
         [SerializeField] private Toggle sound, music, vibration;
         [SerializeField] private AudioSource effects, soundtrack;
         [SerializeField] private AccountFormView accountForm, signInForm;
-        [SerializeField] private Button signIn, retryCloudSave, dismissRecap, healthSettings;
-        [SerializeField] private TMP_Text cloudStatus, recapDetails;
+        [SerializeField] private Button signIn, retryCloudSave, dismissRecap, healthSettings, dismissStoryReturn;
+        [SerializeField] private TMP_Text cloudStatus, recapDetails, storyReturnDetails;
+        private string lastStoryReturnCheck;
         private bool hasLocalBaseline;
         private bool cloudReady, cloudBusy, cloudDirty, switchingAccount, cloudConflict;
         private string linkedEmail, cloudRevision, deviceKey;
@@ -99,6 +100,7 @@ namespace StepVerse
             if (signIn != null && signInForm != null) signIn.onClick.AddListener(() => ShowRestore(signInForm));
             if (retryCloudSave != null) retryCloudSave.onClick.AddListener(RetryCloudSave);
             if (dismissRecap != null) dismissRecap.onClick.AddListener(() => walkRecap.SetActive(false));
+            if (dismissStoryReturn != null) dismissStoryReturn.onClick.AddListener(() => storyReturn.SetActive(false));
             if (healthSettings != null) healthSettings.onClick.AddListener(OpenHealthSettings);
         }
 
@@ -114,6 +116,7 @@ namespace StepVerse
             pronoun = choice;
             uid = userId;
             preview = local;
+            lastStoryReturnCheck = null;
             offline = disconnected;
             saveKey = "NextStop.Progress." + (string.IsNullOrEmpty(uid) ? player + "." + choice : uid);
             deviceKey = PlayerPrefs.GetString(DeviceKey, "");
@@ -294,6 +297,7 @@ namespace StepVerse
                 if (!healthAvailable) source.text = sensorStarted ? "REAL STEPS" : "Allow activity permission";
             }
 #endif
+            CheckStoryReturn();
             if (!preview && cloudReady && !offline && handleReserved && Time.unscaledTimeAsDouble >= nextPublish)
             {
                 nextPublish = Time.unscaledTimeAsDouble + 15;
@@ -381,8 +385,9 @@ namespace StepVerse
             storyArt.sprite = episode == 0 && page > 0 && cornerInterior != null ? cornerInterior : locations[episode % locations.Length];
             var cover = storyArt.GetComponent<AspectRatioFitter>();
             if (cover != null) cover.aspectRatio = storyArt.sprite.rect.width / storyArt.sprite.rect.height;
-            ring.fillAmount = Mathf.Clamp01((float)progress.episodeSteps / Goal);
-            steps.text = $"{JourneyIdentity.Compact(progress.episodeSteps)} / {JourneyIdentity.Compact(Goal)}";
+            int todaySteps = progress.Today(Now).steps;
+            ring.fillAmount = Mathf.Clamp01((float)todaySteps / Goal);
+            steps.text = $"{todaySteps:N0} / {Goal:N0}";
             coins.text = JourneyIdentity.Compact(progress.Coins);
             if (streak != null) streak.text = progress.CurrentStreak(Now, Goal).ToString();
             if (profileView != null)
@@ -396,7 +401,7 @@ namespace StepVerse
         private void TurnPage(int direction)
         {
             if (!active || pageTurn != null || profile.activeSelf || leaderboard.activeSelf ||
-                settings.activeSelf || debug.activeSelf) return;
+                settings.activeSelf || debug.activeSelf || (storyReturn != null && storyReturn.activeSelf)) return;
             int target = page + direction;
             if (target < 0 || target > progress.Page(gates)) return;
             Click();
@@ -466,6 +471,25 @@ namespace StepVerse
                 reserved = handleReserved, sensorDevice = deviceKey, revision = cloudRevision, progress = progress,
                 pending = pending
             });
+        }
+
+        private void CheckStoryReturn()
+        {
+            if (storyReturn == null || storyReturn.activeSelf || (walkRecap != null && walkRecap.activeSelf) ||
+                settings.activeSelf || leaderboard.activeSelf || profile.activeSelf || debug.activeSelf) return;
+            string today = Clock.Key(Now);
+            if (lastStoryReturnCheck == today) return;
+            lastStoryReturnCheck = today;
+            string missedStreak = progress.StoryReturnMilestone(Now, Goal);
+            if (missedStreak == null) return;
+            string key = saveKey + ".StoryReturn";
+            if (PlayerPrefs.GetString(key, "") == missedStreak) return;
+            var title = JourneyStories.Stories[progress.episode][0];
+            string remaining = JourneyIdentity.Compact(Goal - progress.episodeSteps);
+            storyReturnDetails.text = $"You’re {remaining} steps from finishing <i>{title}</i>.";
+            PlayerPrefs.SetString(key, missedStreak);
+            PlayerPrefs.Save();
+            storyReturn.SetActive(true);
         }
 
         private void ShowWalkRecap(int stepsAdded, long coinsAdded)
