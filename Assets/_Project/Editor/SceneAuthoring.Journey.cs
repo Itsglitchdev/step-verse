@@ -83,8 +83,8 @@ namespace StepVerse.Editor
             track.fillOrigin = 2;
             track.fillAmount = 0;
             PutIcon(goal.transform, "Walking shoe", ImportNextStopSprite("Walking shoe"), .20f, .55f, .80f, .91f);
-            var steps = Text(goal.transform, "Steps", "0 / 10,000", 28, .065f, .30f, .935f, .56f, Cream);
-            steps.enableAutoSizing = true; steps.fontSizeMin = 16; steps.fontSizeMax = 28;
+            var steps = Text(goal.transform, "Steps", "0 / 10,000", 28, .18f, .30f, .82f, .56f, Cream);
+            steps.enableAutoSizing = true; steps.fontSizeMin = 12; steps.fontSizeMax = 28;
             steps.textWrappingMode = TextWrappingModes.NoWrap;
             steps.fontStyle = FontStyles.Bold;
             Text(goal.transform, "Steps label", "steps", 27, .12f, .15f, .88f, .30f, Cream);

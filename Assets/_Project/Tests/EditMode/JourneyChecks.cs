@@ -322,6 +322,18 @@ namespace StepVerse.Tests
             yield return null;
             Assert.That(GameObject.Find("Journey"), Is.Not.Null);
             Assert.That(GameObject.Find("Day"), Is.Null);
+            var stepCounter = GameObject.Find("Steps").GetComponent<TMP_Text>();
+            var initialCount = stepCounter.text;
+            foreach (var count in new[] { "10,000 / 10,000", "20,000 / 10,000" })
+            {
+                stepCounter.text = count;
+                Canvas.ForceUpdateCanvases();
+                stepCounter.ForceMeshUpdate();
+                float halfWidth = stepCounter.rectTransform.rect.width / 2;
+                Assert.That(stepCounter.textBounds.min.x, Is.GreaterThanOrEqualTo(-halfWidth));
+                Assert.That(stepCounter.textBounds.max.x, Is.LessThanOrEqualTo(halfWidth));
+            }
+            stepCounter.text = initialCount;
             var streak = GameObject.Find("Rain streak 1").GetComponent<RectTransform>();
             var initialRainPosition = streak.anchorMin;
             yield return null;
