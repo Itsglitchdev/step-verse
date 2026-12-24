@@ -65,7 +65,7 @@ namespace StepVerse
 
         internal static async Task<Snapshot> CheckCredentials(string email, string password)
         {
-            await NextStopWelcomeView.InitializeAuth();
+            await JourneyAuthentication.InitializeAuth();
             var app = FirebaseApp.GetInstance(RestoreApp) ?? FirebaseApp.Create(FirebaseApp.DefaultInstance.Options, RestoreApp);
             var auth = FirebaseAuth.GetAuth(app);
             try

@@ -309,6 +309,53 @@ namespace StepVerse.Tests
             }
         }
 
+        [Test]
+        public void AccountSessionReopensExistingGuestAndLinkedRecovery()
+        {
+            string uid = "qa-" + Guid.NewGuid().ToString("N");
+            string recoveryKey = "NextStop.Pending." + uid;
+            string emailKey = "NextStop.LinkedEmail." + uid;
+            const string deviceKey = "NextStop.SensorDevice";
+            string priorDevice = PlayerPrefs.GetString(deviceKey, "");
+            bool hadDevice = PlayerPrefs.HasKey(deviceKey);
+            var day = new DateTime(2026, 6, 20);
+            var progress = new JourneyProgress();
+            progress.Add(1500, true, day, 10000, 10);
+            var type = typeof(JourneyProgress).Assembly.GetType("StepVerse.JourneyAccountSession");
+            using var session = (IDisposable)Activator.CreateInstance(type, 10000,
+                (Func<DateTime>)(() => day), (Func<double>)(() => 0d),
+                (Func<(int, long)>)(() => (1500, 15)), (Action<string, int, string, string, bool>)((_, _, _, _, _) => { }),
+                (Action)(() => { }));
+            try
+            {
+                PlayerPrefs.SetString(deviceKey, "qa-device");
+                // The payload uses the existing on-device snapshot keys and data shape.
+                PlayerPrefs.SetString(recoveryKey, "{\"revision\":\"existing-revision\",\"sensorDevice\":\"qa-device\"," +
+                    "\"pending\":true,\"unshownWalkSteps\":1500,\"progress\":" + JsonUtility.ToJson(progress) + "}");
+                var open = type.GetMethod("Open");
+                object[] args = { "Nia", 0, uid, false, true, "QA1", true, null };
+                open.Invoke(session, args);
+                Assert.That(type.GetProperty("HasBaseline").GetValue(session), Is.True);
+                Assert.That(type.GetProperty("IsLinked").GetValue(session), Is.False);
+                var opened = (JourneyProgress)type.GetProperty("Progress").GetValue(session);
+                Assert.That(opened.Today(day).steps, Is.EqualTo(1500));
+
+                PlayerPrefs.SetString(emailKey, "existing@example.test");
+                open.Invoke(session, args);
+                Assert.That(type.GetProperty("IsLinked").GetValue(session), Is.True);
+                Assert.That(type.GetMethod("AccountStatus").Invoke(session, new object[] { "Cloud save pending" }),
+                    Is.EqualTo("existing@example.test · Cloud save pending"));
+                Assert.That(PlayerPrefs.GetString(recoveryKey), Does.Contain("existing-revision"));
+            }
+            finally
+            {
+                PlayerPrefs.DeleteKey(recoveryKey);
+                PlayerPrefs.DeleteKey(emailKey);
+                if (hadDevice) PlayerPrefs.SetString(deviceKey, priorDevice);
+                else PlayerPrefs.DeleteKey(deviceKey);
+            }
+        }
+
         [UnityTest]
         public IEnumerator WelcomeOpensJourneyAndStepsUnlockPages()
         {

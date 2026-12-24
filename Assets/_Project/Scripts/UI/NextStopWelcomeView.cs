@@ -1,7 +1,5 @@
 using System;
 using System.Threading.Tasks;
-using Firebase;
-using Firebase.Auth;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,7 +11,6 @@ namespace StepVerse
     {
         private const string TicketKey = "TheNextStop.Welcome";
         private const string PreviewTicketKey = TicketKey + ".Preview";
-        private const string AuthAppName = "TheNextStopWelcome";
         private const int NoPronouns = -1;
 
         [SerializeField] private TMP_InputField nameField;
@@ -28,7 +25,6 @@ namespace StepVerse
         private bool busy;
         private bool localPreview;
         private Ticket saved;
-        private static Task<FirebaseAuth> authInitialization;
 
         [Serializable]
         private sealed class Ticket
@@ -83,7 +79,7 @@ namespace StepVerse
             status.text = "Restoring your ticket…";
             try
             {
-                var restore = RestoreSession(saved);
+                var restore = JourneyAuthentication.RestoreSession(saved.anonymousUid);
                 if (await Task.WhenAny(restore, Task.Delay(TimeSpan.FromSeconds(8))) != restore)
                 {
                     _ = restore.ContinueWith(task => { var ignored = task.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
@@ -144,7 +140,7 @@ namespace StepVerse
             Refresh();
             try
             {
-                if (!localPreview) ticket.anonymousUid = await SignInAnonymously();
+                if (!localPreview) ticket.anonymousUid = await JourneyAuthentication.SignInAnonymously();
                 if (this == null) return;
 
                 SaveTicket(ticket);
@@ -177,7 +173,7 @@ namespace StepVerse
             SaveTicket(ticket);
             try
             {
-                var auth = await GetAuth();
+                var auth = await JourneyAuthentication.GetAuth();
                 var reservation = JourneyHandleReservation.Reserve(auth, ticket.playerName, ticket.anonymousUid, ticket.tag);
                 if (await Task.WhenAny(reservation, Task.Delay(TimeSpan.FromSeconds(6))) != reservation)
                 {
@@ -218,38 +214,5 @@ namespace StepVerse
             PlayerPrefs.Save();
         }
 
-        private static async Task<bool> RestoreSession(Ticket ticket)
-        {
-            var auth = await GetAuth();
-            if (auth.CurrentUser?.UserId != ticket.anonymousUid) return false;
-            await auth.CurrentUser.TokenAsync(false);
-            return auth.CurrentUser?.UserId == ticket.anonymousUid;
-        }
-
-        private static async Task<string> SignInAnonymously()
-        {
-            var auth = await GetAuth();
-            var user = auth.CurrentUser;
-            if (user == null) user = (await auth.SignInAnonymouslyAsync()).User;
-            if (user == null) throw new InvalidOperationException("Firebase did not return an anonymous user.");
-            return user.UserId;
-        }
-
-        internal static async Task<FirebaseAuth> InitializeAuth()
-        {
-            var dependencies = await FirebaseApp.CheckAndFixDependenciesAsync();
-            if (dependencies != DependencyStatus.Available)
-                throw new InvalidOperationException("Firebase dependencies are unavailable.");
-            var app = FirebaseApp.GetInstance(AuthAppName) ?? FirebaseApp.Create(FirebaseApp.DefaultInstance.Options, AuthAppName);
-            return FirebaseAuth.GetAuth(app);
-        }
-
-        internal static async Task<FirebaseAuth> GetAuth()
-        {
-            authInitialization ??= InitializeAuth();
-            try { return await authInitialization; }
-            catch { authInitialization = null; throw; }
-        }
     }
 }
-

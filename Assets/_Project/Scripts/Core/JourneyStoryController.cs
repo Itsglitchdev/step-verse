@@ -70,9 +70,6 @@ namespace StepVerse.Gameplay.Story
             return true;
         }
 
-        public void ReconcileWalkingHistory(JourneyProgress remote, DateTime date) =>
-            Progress.ReconcileWalkingHistory(remote, date, Goal, JourneyStories.Stories.Length);
-
         public int StepsForPage(int page) => _gates[page];
 
         public bool Choose(int option)
