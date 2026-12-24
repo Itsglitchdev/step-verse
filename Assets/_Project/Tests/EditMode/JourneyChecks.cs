@@ -304,6 +304,7 @@ namespace StepVerse.Tests
 
             GameObject.Find("Settings").GetComponent<Button>().onClick.Invoke();
             Assert.That(GameObject.Find("Settings panel"), Is.Not.Null);
+            Assert.That(GameObject.Find("Sign out"), Is.Null, "Guests should not be offered linked-account sign out.");
             var signIn = GameObject.Find("Sign in").GetComponent<Button>();
             Assert.That(signIn.interactable, Is.True);
             signIn.onClick.Invoke();

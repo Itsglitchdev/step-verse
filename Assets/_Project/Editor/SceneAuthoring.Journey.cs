@@ -136,7 +136,16 @@ namespace StepVerse.Editor
             linkLabel.textWrappingMode = TextWrappingModes.NoWrap;
             var signIn = JourneyButton(settings.transform, "Sign in", "Sign In", .57f, .17f, .90f, .25f);
             StyleJourneyAction(signIn);
-            var health = JourneyButton(settings.transform, "Health Connect settings", "Health Connect settings", .16f, .091f, .84f, .158f);
+            var health = JourneyButton(settings.transform, "Health Connect settings", "Health Connect", .10f, .091f, .56f, .158f);
+            var signOut = JourneyButton(settings.transform, "Sign out", "Sign Out", .58f, .091f, .90f, .158f);
+            signOut.gameObject.SetActive(false);
+            var signOutCard = JourneyModal(content.transform, "Sign out confirmation", "Sign out panel", .35f, .65f);
+            Text(signOutCard.transform, "Sign out title", "Sign out?", 56, .12f, .72f, .88f, .96f, Cream);
+            Text(signOutCard.transform, "Sign out details", "Your synced journey stays with your account.", 38, .12f, .33f, .88f, .72f, Cream);
+            var cancelSignOut = JourneyButton(signOutCard.transform, "Cancel sign out", "Cancel", .10f, .10f, .48f, .28f);
+            var confirmSignOut = JourneyButton(signOutCard.transform, "Confirm sign out", "Sign Out", .52f, .10f, .90f, .28f);
+            var signOutPanel = signOutCard.transform.parent.gameObject;
+            signOutPanel.SetActive(false);
             StyleJourneyAction(health);
             var cloud = Text(settings.transform, "Cloud status", "", 26, .08f, .03f, .92f, .135f, Cream);
             cloud.enableAutoSizing = true;
@@ -186,7 +195,7 @@ namespace StepVerse.Editor
                 "avatarButton", profileButton, "leaderboardButton", board, "settingsButton", preferences,
                 "previous", previous, "next", next, "debugOpen", debugOpen, "debugAdd", add, "debugDay", day, "link", link,
                 "periodButtons", filters, "closeButtons", new[] { debugClose },
-                "sound", sound, "music", music, "vibration", vibration, "effects", effects, "soundtrack", audio, "accountForm", account, "signInForm", signInForm, "signIn", signIn, "cloudStatus", cloud, "retryCloudSave", retry, "healthSettings", health, "walkRecap", recapOverlay, "recapDetails", details, "dismissRecap", dismissRecap, "storyReturn", storyReturn, "storyReturnDetails", returningDetails, "dismissStoryReturn", dismissReturn,
+                "sound", sound, "music", music, "vibration", vibration, "effects", effects, "soundtrack", audio, "accountForm", account, "signInForm", signInForm, "signIn", signIn, "cloudStatus", cloud, "retryCloudSave", retry, "healthSettings", health, "signOut", signOut, "signOutPanel", signOutPanel, "cancelSignOut", cancelSignOut, "confirmSignOut", confirmSignOut, "walkRecap", recapOverlay, "recapDetails", details, "dismissRecap", dismissRecap, "storyReturn", storyReturn, "storyReturnDetails", returningDetails, "dismissStoryReturn", dismissReturn,
                 "stepConfig", AssetDatabase.LoadAssetAtPath<GameConfig>(Project + "/ScriptableObjects/GameConfig.asset"));
             foreach (var panel in new[] { profileView.gameObject, ranking.gameObject, settings.transform.parent.gameObject, debug.gameObject, content.gameObject })
                 panel.SetActive(false);

@@ -202,6 +202,14 @@ namespace StepVerse
             if (journey != null) journey.Open(ticket.playerName, ticket.pronouns, ticket.anonymousUid, localPreview, offline, ticket.tag, ticket.tagReserved);
         }
 
+        internal static void ForgetCurrentTicket()
+        {
+            PlayerPrefs.DeleteKey(TicketKey);
+            PlayerPrefs.DeleteKey(PreviewTicketKey);
+            PlayerPrefs.DeleteKey("TheNextStop.EditorCloudAccount");
+            PlayerPrefs.Save();
+        }
+
         internal static void RememberAccount(string name, int choice, string uid, string tag, bool reserved)
         {
             var ticket = new Ticket { playerName = name, pronouns = choice, anonymousUid = uid, tag = tag, tagReserved = reserved };

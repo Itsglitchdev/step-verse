@@ -28,7 +28,8 @@ namespace StepVerse
         [SerializeField] private Toggle sound, music, vibration;
         [SerializeField] private AudioSource effects, soundtrack;
         [SerializeField] private AccountFormView accountForm, signInForm;
-        [SerializeField] private Button signIn, retryCloudSave, dismissRecap, healthSettings, dismissStoryReturn;
+        [SerializeField] private Button signIn, retryCloudSave, dismissRecap, healthSettings, dismissStoryReturn, signOut, confirmSignOut, cancelSignOut;
+        [SerializeField] private GameObject signOutPanel;
         [SerializeField] private TMP_Text cloudStatus, recapDetails, storyReturnDetails;
         private string lastStoryReturnCheck;
         private bool hasLocalBaseline;
@@ -101,6 +102,9 @@ namespace StepVerse
             if (retryCloudSave != null) retryCloudSave.onClick.AddListener(RetryCloudSave);
             if (dismissRecap != null) dismissRecap.onClick.AddListener(() => walkRecap.SetActive(false));
             if (dismissStoryReturn != null) dismissStoryReturn.onClick.AddListener(() => storyReturn.SetActive(false));
+            if (signOut != null) signOut.onClick.AddListener(() => signOutPanel.SetActive(true));
+            if (confirmSignOut != null) confirmSignOut.onClick.AddListener(SignOut);
+            if (cancelSignOut != null) cancelSignOut.onClick.AddListener(() => signOutPanel.SetActive(false));
             if (healthSettings != null) healthSettings.onClick.AddListener(OpenHealthSettings);
         }
 
@@ -177,7 +181,12 @@ namespace StepVerse
             ApplyAudio();
             if (hasLocalBaseline) StartSensor();
             Refresh();
-            if (signIn != null) signIn.interactable = signInForm != null;
+            if (signIn != null)
+            {
+                signIn.interactable = signInForm != null;
+                signIn.GetComponentInChildren<TMP_Text>().text = "Sign In";
+            }
+            if (signOut != null) signOut.gameObject.SetActive(!string.IsNullOrEmpty(linkedEmail));
             if (!preview && restored == null) _ = RefreshAccountState();
         }
 
@@ -802,6 +811,8 @@ namespace StepVerse
         private void ShowLinked(string email)
         {
             linkedEmail = email ?? "";
+            if (signOut != null) signOut.gameObject.SetActive(true);
+            if (signIn != null) signIn.GetComponentInChildren<TMP_Text>().text = "Switch Account";
             link.interactable = false;
             link.gameObject.SetActive(false);
             PlayerPrefs.SetString("NextStop.LinkedEmail." + uid, linkedEmail);
@@ -935,6 +946,39 @@ namespace StepVerse
         {
             var auth = await NextStopWelcomeView.InitializeAuth();
             await auth.SendPasswordResetEmailAsync(email);
+        }
+
+        private async void SignOut()
+        {
+            if (switchingAccount || cloudBusy || string.IsNullOrEmpty(linkedEmail)) return;
+            try
+            {
+                Save();
+                if (cloudDirty) await SaveCloud();
+                if (this == null) return;
+                if (cloudDirty)
+                {
+                    signOutPanel.SetActive(false);
+                    SetCloudStatus(AccountStatus("Reconnect and save before signing out."));
+                    return;
+                }
+                switchingAccount = true;
+                var auth = await JourneyCloudSave.WithDeadline(NextStopWelcomeView.GetAuth());
+                if (this == null || auth.CurrentUser?.UserId != uid)
+                    throw new InvalidOperationException("Account session changed.");
+                auth.SignOut();
+                NextStopWelcomeView.ForgetCurrentTicket();
+                active = false;
+                await UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(
+                    UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+            }
+            catch
+            {
+                if (this == null) return;
+                switchingAccount = false;
+                signOutPanel.SetActive(false);
+                SetCloudStatus(AccountStatus("Sign out could not complete."));
+            }
         }
 
         private void OpenAccount()
