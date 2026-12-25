@@ -2,7 +2,6 @@ using System.Collections.Generic;
 
 namespace StepVerse
 {
-    /// <summary>Produces deterministic candidate tags without repeating a candidate.</summary>
     public static class TagGenerator
     {
         public const string Alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ";

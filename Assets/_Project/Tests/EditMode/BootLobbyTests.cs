@@ -10,7 +10,7 @@ using UnityEngine.UI;
 
 namespace StepVerse.Tests
 {
-    [Ignore("Touch Grass scenes were retired when The Next Stop replaced the game.")]
+    [Ignore("The original onboarding scenes are retired.")]
     public sealed class BootLobbyTests
     {
         [UnityTest]
@@ -190,7 +190,7 @@ namespace StepVerse.Tests
         private static IEnumerator SignIn(string handle)
         {
             GuestStore.OverrideProfile = handle;
-            const string legacyWelcome = "Assets/_Project/Scenes/Boot/TouchGrassWelcome.unity";
+            const string legacyWelcome = "Assets/_Project/Scenes/Boot/RetiredWelcome.unity";
             var load = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
                 legacyWelcome, new LoadSceneParameters(LoadSceneMode.Single));
             while (!load.isDone) yield return null;

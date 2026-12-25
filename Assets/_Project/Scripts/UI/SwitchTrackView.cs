@@ -4,7 +4,6 @@ using UnityEngine.UI;
 
 namespace StepVerse
 {
-    /// <summary>Moves the illustrated switch highlight while keeping both choices visible.</summary>
     public sealed class SwitchTrackView : MonoBehaviour
     {
         [SerializeField] private Toggle toggle;

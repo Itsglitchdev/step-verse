@@ -4,7 +4,6 @@ using UnityEngine.UI;
 
 namespace StepVerse
 {
-    /// <summary>Applies the common button press feedback to authored controls.</summary>
     public sealed class ThemeButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
     {
         [SerializeField] private UiTheme theme;

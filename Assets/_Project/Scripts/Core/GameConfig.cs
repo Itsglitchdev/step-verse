@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace StepVerse
 {
-    [CreateAssetMenu(menuName = "StepVerse/Game Config")]
+    [CreateAssetMenu(menuName = "The Next Stop/Game Config")]
     public sealed class GameConfig : ScriptableObject
     {
         [SerializeField] private RuleSet rules = new();

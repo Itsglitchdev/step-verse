@@ -14,7 +14,6 @@ namespace StepVerse.Editor
         private static UiTheme welcomeTheme;
         private const string Kit = Prefabs + "/UI/Kit";
 
-        /// <summary>Bakes the two scenes that expose linked-account access.</summary>
         public static void BuildAccountScenes()
         {
             BuildWelcomeOnly();
@@ -28,10 +27,10 @@ namespace StepVerse.Editor
             AuthorWelcomeKit();
             var boot = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             BuildBoot(AssetDatabase.LoadAssetAtPath<GameServices>(Prefabs + "/GameServices.prefab"));
-            if (!EditorSceneManager.SaveScene(boot, TouchGrassWelcomePath)) throw new InvalidOperationException("Could not save the Touch Grass Welcome scene.");
+            if (!EditorSceneManager.SaveScene(boot, RetiredWelcomePath)) throw new InvalidOperationException("Could not save the retired Welcome scene.");
             AssetDatabase.SaveAssets();
             WriteHierarchy();
-            if (!Application.isBatchMode) EditorSceneManager.OpenScene(TouchGrassWelcomePath);
+            if (!Application.isBatchMode) EditorSceneManager.OpenScene(RetiredWelcomePath);
             Debug.Log("STEPVERSE_WELCOME_SCENES_SAVED");
         }
 
@@ -112,7 +111,7 @@ namespace StepVerse.Editor
 
         private static void ImportWelcomeArtwork()
         {
-            foreach (var name in new[] { "Cabin", "Gremlin", "Touch Grass sign", "Name parchment" })
+            foreach (var name in new[] { "Cabin", "Gremlin", "Retired welcome sign", "Name parchment" })
             {
                 string path = WelcomeArt + name + ".png";
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
@@ -139,8 +138,8 @@ namespace StepVerse.Editor
             cover.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             cover.aspectRatio = background.sprite.rect.width / background.sprite.rect.height;
 
-            var titleBoard = Image(root, "Touch Grass title", .085f, .768f, .915f, .961f, Color.white);
-            titleBoard.sprite = WelcomeSprite("Touch Grass sign");
+            var titleBoard = Image(root, "Retired title", .085f, .768f, .915f, .961f, Color.white);
+            titleBoard.sprite = WelcomeSprite("Retired welcome sign");
             titleBoard.preserveAspect = true;
             var actor = Image(root, "Welcome gremlin", .045f, .331f, .875f, .746f, Color.white);
             actor.sprite = WelcomeSprite("Gremlin");

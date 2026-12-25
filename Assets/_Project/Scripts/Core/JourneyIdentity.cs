@@ -5,7 +5,6 @@ using System.Text;
 
 namespace StepVerse
 {
-    /// <summary>Formatting and deterministic handle candidates for a journey profile.</summary>
     public static class JourneyIdentity
     {
         private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";

@@ -3,8 +3,7 @@ using TMPro;
 
 namespace StepVerse
 {
-    /// <summary>Shared parchment and woodland UI styling.</summary>
-    [CreateAssetMenu(menuName = "StepVerse/UI Theme")]
+    [CreateAssetMenu(menuName = "The Next Stop/UI Theme")]
     public sealed class UiTheme : ScriptableObject
     {
         [SerializeField] private Color background = new(.12f,.18f,.12f);

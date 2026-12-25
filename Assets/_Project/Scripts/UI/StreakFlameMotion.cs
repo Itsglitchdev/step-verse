@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace StepVerse
 {
-    /// <summary>Gives the authored streak flame a gentle flicker without changing the layout.</summary>
     public sealed class StreakFlameMotion : MonoBehaviour
     {
         private void Update()

@@ -4,10 +4,8 @@ using UnityEngine;
 
 namespace StepVerse
 {
-    /// <summary>Separates guest and progress storage by launch profile.</summary>
     public static class GuestStore
     {
-        /// <summary>The base PlayerPrefs key for the current guest identity.</summary>
         public const string GuestKey = "StepVerse.Guest";
         public static string OverrideProfile { get; set; }
         public static string Profile => OverrideProfile ?? Environment.GetCommandLineArgs()

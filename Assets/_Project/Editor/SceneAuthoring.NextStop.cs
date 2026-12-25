@@ -15,15 +15,14 @@ namespace StepVerse.Editor
     {
         private const string NextStopArt = Project + "/Art/NextStop/";
         private const string NextStopScene = NextStopStartup.WelcomeScenePath;
-        private const string TouchGrassWelcomePath = Project + "/Scenes/Boot/TouchGrassWelcome.unity";
+        private const string RetiredWelcomePath = Project + "/Scenes/Boot/RetiredWelcome.unity";
         private static readonly Color Midnight = Hex(0x171437);
         private static readonly Color Cream = Hex(0xFFF1D9);
         private static readonly Color Gold = Hex(0xFFB521);
         private static readonly Color Teal = Hex(0x52C9BE);
         private static readonly string[] TravelerNames = { "She", "He", "They" };
 
-        /// <summary>Builds the standalone The Next Stop welcome scene.</summary>
-        [MenuItem("StepVerse/The Next Stop/Build Welcome")]
+        [MenuItem("The Next Stop/Build Welcome")]
         public static void BuildNextStopWelcome()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

@@ -82,7 +82,7 @@ namespace StepVerse
             string name = profile["name"].Text;
             string tag = profile["tag"].Text;
             if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(tag))
-                throw new InvalidOperationException("This account has no StepVerse profile.");
+                throw new InvalidOperationException("This account has no saved profile.");
 
             var remembered = GuestStore.LoadOrCreate();
             var guest = remembered.Uid == backend.Uid ? remembered : GuestIdentity.Create();

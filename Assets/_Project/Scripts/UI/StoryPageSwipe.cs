@@ -4,7 +4,6 @@ using UnityEngine.EventSystems;
 
 namespace StepVerse
 {
-    /// <summary>Reports horizontal page-turn gestures on the authored story surface.</summary>
     public sealed class StoryPageSwipe : MonoBehaviour, IBeginDragHandler, IEndDragHandler, IDragHandler
     {
         public event Action<int> Turn;

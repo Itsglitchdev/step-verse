@@ -53,7 +53,7 @@ namespace StepVerse.Editor
             CreateToast();
             CreateMapCard();
             BuildBoot(serviceAsset);
-            EditorSceneManager.SaveScene(boot, TouchGrassWelcomePath);
+            EditorSceneManager.SaveScene(boot, RetiredWelcomePath);
 
             var lobby = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             font = TMP_Settings.defaultFontAsset;

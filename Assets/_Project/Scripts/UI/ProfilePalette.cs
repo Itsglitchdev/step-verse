@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace StepVerse
 {
-    /// <summary>Resolves saved profile colors against the authored theme.</summary>
     public static class ProfilePalette
     {
         private static UiTheme theme;

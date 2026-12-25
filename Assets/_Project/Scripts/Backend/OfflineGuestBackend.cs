@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 
 namespace StepVerse
 {
-    /// <summary>Provides a stable disconnected backend while the returning guest reconnects.</summary>
     internal sealed class OfflineGuestBackend : IBackend, IDisposable
     {
         private readonly GuestIdentity guest;

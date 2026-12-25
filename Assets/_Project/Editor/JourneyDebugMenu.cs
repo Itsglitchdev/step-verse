@@ -5,7 +5,7 @@ namespace StepVerse.Editor
 {
     internal static class JourneyDebugMenu
     {
-        private const string Root = "StepVerse/The Next Stop/Simulate/";
+        private const string Root = "The Next Stop/Simulate/";
 
         [MenuItem(Root + "Add 500 Steps", false, 0)]
         private static void Add500() => Journey()?.SimulateStepsFromEditor(500);

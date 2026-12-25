@@ -55,7 +55,7 @@ namespace StepVerse
             {
                 var next = LeagueEngine.FindRival(league.Rows, league.Uid);
                 rivalText.text = next.Entry == null ? "You're #1. Defend it."
-                    : $"{next.Entry.DisplayName} is {LobbyView.Number(next.Needed)} steps ahead. Go touch grass.";
+                    : $"{next.Entry.DisplayName} is {LobbyView.Number(next.Needed)} steps ahead.";
             }
             panel.Refresh();
             bool week = league.State.weekResultPending;

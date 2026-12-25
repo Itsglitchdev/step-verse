@@ -9,8 +9,8 @@ namespace StepVerse.Editor
 {
     internal static class GuestLoginDebug
     {
-        private const string SignOutMenu = "StepVerse/Debug/Sign Out Guest";
-        private const string RestoreMenu = "StepVerse/Debug/Restore Previous Guest";
+        private const string SignOutMenu = "The Next Stop/Debug/Sign Out Guest";
+        private const string RestoreMenu = "The Next Stop/Debug/Restore Previous Guest";
         private static bool busy;
 
         private static string ActiveGuestKey => GuestStore.Scoped(GuestStore.GuestKey);
@@ -44,7 +44,7 @@ namespace StepVerse.Editor
                 PlayerPrefs.DeleteKey(ActiveGuestKey);
                 PlayerPrefs.DeleteKey(ActiveHandleKey);
                 PlayerPrefs.Save();
-                Debug.Log("StepVerse guest signed out. Play from Boot to enter a new name.");
+                Debug.Log("The Next Stop guest signed out. Play from Boot to enter a new name.");
             }
             catch (Exception error) { Debug.LogException(error); }
             finally { busy = false; }
@@ -75,7 +75,7 @@ namespace StepVerse.Editor
                 if (string.IsNullOrEmpty(current)) PlayerPrefs.DeleteKey(PreviousGuestKey);
                 else PlayerPrefs.SetString(PreviousGuestKey, current);
                 PlayerPrefs.Save();
-                Debug.Log("StepVerse guest restored. Play from Boot to sign in again.");
+                Debug.Log("The Next Stop guest restored. Play from Boot to sign in again.");
             }
             catch (Exception error) { Debug.LogException(error); }
             finally { busy = false; }

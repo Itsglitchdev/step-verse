@@ -3,7 +3,6 @@ using System.Linq;
 
 namespace StepVerse
 {
-    /// <summary>Validates the normalized display name.</summary>
     public static class NameValidator
     {
         public static (bool Valid, string Name, string Message) Validate(string input, int min, int max, string[] blocked)

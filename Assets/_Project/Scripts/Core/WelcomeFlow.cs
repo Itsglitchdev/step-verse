@@ -1,6 +1,5 @@
 namespace StepVerse
 {
-    /// <summary>Tracks welcome progress independently of the scene.</summary>
     public sealed class WelcomeFlow
     {
         public enum Phase { FirstRun, ReturningAutoLogin, Validating, SigningIn, Claiming, Failed, Done }

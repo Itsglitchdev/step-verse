@@ -1,6 +1,5 @@
 namespace StepVerse
 {
-    /// <summary>Formats a name and tag for storage or TextMeshPro.</summary>
     public static class HandleFormatter
     {
         public static string Plain(string name, string tag) => $"{name}#{tag}";

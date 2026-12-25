@@ -15,7 +15,6 @@ namespace StepVerse.Editor
         private static readonly Color HomeInk = Hex(0x283920);
         private static readonly Color HomeMoss = Hex(0x55782D);
 
-        /// <summary>Applies the woodland artwork and styles to the authored Home scene.</summary>
         public static void ApplyWoodlandHomeTheme()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

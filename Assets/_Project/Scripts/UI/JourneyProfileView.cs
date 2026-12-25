@@ -4,7 +4,6 @@ using UnityEngine.UI;
 
 namespace StepVerse
 {
-    /// <summary>Displays the traveler's level, XP progress and saved walking statistics.</summary>
     public sealed class JourneyProfileView : MonoBehaviour
     {
         [SerializeField] private Button close;

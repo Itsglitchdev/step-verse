@@ -11,7 +11,7 @@ namespace StepVerse
         public Color32[] colors;
     }
 
-    [CreateAssetMenu(menuName = "StepVerse/Palette Set")]
+    [CreateAssetMenu(menuName = "The Next Stop/Palette Set")]
     public sealed class PaletteSet : ScriptableObject
     {
         public CanvasPalette[] palettes;

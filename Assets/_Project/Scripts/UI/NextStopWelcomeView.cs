@@ -6,7 +6,6 @@ using UnityEngine.UI;
 
 namespace StepVerse
 {
-    /// <summary>Collects a new traveler's ticket or resumes the remembered profile on launch.</summary>
     public sealed class NextStopWelcomeView : MonoBehaviour
     {
         private const string TicketKey = "TheNextStop.Welcome";

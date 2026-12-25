@@ -173,7 +173,7 @@ namespace StepVerse.Editor
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray(),
-                locationPathName = "Builds/Windows/StepVerse.exe", target = BuildTarget.StandaloneWindows64,
+                locationPathName = "Builds/Windows/TheNextStop.exe", target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.Development
             });
             if (report.summary.result != BuildResult.Succeeded)

@@ -3,7 +3,6 @@ using System.Threading.Tasks;
 
 namespace StepVerse
 {
-    /// <summary>Reserves an available handle, retrying deterministic candidates.</summary>
     public static class HandleClaimService
     {
         public static async Task<string> Claim(IBackend backend, GuestIdentity guest, string name, int attempts)

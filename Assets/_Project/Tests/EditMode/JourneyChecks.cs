@@ -518,7 +518,7 @@ namespace StepVerse.Tests
             GameObject.Find("Close profile").GetComponent<Button>().onClick.Invoke();
             Assert.That(GameObject.Find("Steps").GetComponent<TMP_Text>().text, Is.EqualTo("1,000 / 10,000"));
             Assert.That(GameObject.Find("Page").GetComponent<TMP_Text>().text, Is.EqualTo("2 / 12"));
-            Assert.That(UnityEditor.EditorApplication.ExecuteMenuItem("StepVerse/The Next Stop/Simulate/Add 500 Steps"), Is.True);
+            Assert.That(UnityEditor.EditorApplication.ExecuteMenuItem("The Next Stop/Simulate/Add 500 Steps"), Is.True);
             Assert.That(GameObject.Find("Steps").GetComponent<TMP_Text>().text, Is.EqualTo("1,500 / 10,000"));
             Assert.That(GameObject.Find("Offer company"), Is.Null);
             Assert.That(GameObject.Find("Next page").GetComponent<Button>().interactable, Is.True);
@@ -532,7 +532,7 @@ namespace StepVerse.Tests
             var recap = GameObject.Find("Walk recap details").GetComponent<TMP_Text>().text;
             Assert.That(recap, Does.Contain("+500 steps").And.Contain("+5 coins").And.Contain("8.5k steps"));
             GameObject.Find("Close walk recap").GetComponent<Button>().onClick.Invoke();
-            Assert.That(UnityEditor.EditorApplication.ExecuteMenuItem("StepVerse/The Next Stop/Simulate/Complete 3-Day Streak"), Is.True);
+            Assert.That(UnityEditor.EditorApplication.ExecuteMenuItem("The Next Stop/Simulate/Complete 3-Day Streak"), Is.True);
             GameObject.Find("Avatar").GetComponent<Button>().onClick.Invoke();
             Assert.That(GameObject.Find("Current streak value").GetComponent<TMP_Text>().text, Is.EqualTo("3 days"));
             Assert.That(GameObject.Find("Lifetime steps value").GetComponent<TMP_Text>().text, Is.EqualTo("30k"));

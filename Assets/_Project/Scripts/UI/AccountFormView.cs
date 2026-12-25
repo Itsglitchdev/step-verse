@@ -6,7 +6,6 @@ using UnityEngine.UI;
 
 namespace StepVerse
 {
-    /// <summary>Shows the authored email/password form and clears the password after submission.</summary>
     public sealed class AccountFormView : MonoBehaviour
     {
         [SerializeField] private Button submit, close, forgotPassword;

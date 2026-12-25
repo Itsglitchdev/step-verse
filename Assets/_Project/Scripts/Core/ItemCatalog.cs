@@ -12,7 +12,7 @@ namespace StepVerse
         public Sprite sprite;
     }
 
-    [CreateAssetMenu(menuName = "StepVerse/Item Catalog")]
+    [CreateAssetMenu(menuName = "The Next Stop/Item Catalog")]
     public sealed class ItemCatalog : ScriptableObject
     {
         public ItemDefinition[] items;

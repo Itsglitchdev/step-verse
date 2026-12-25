@@ -58,7 +58,7 @@ namespace StepVerse.Editor
             return view;
         }
 
-        [MenuItem("StepVerse/Apply Android Step Settings")]
+        [MenuItem("The Next Stop/Apply Android Step Settings")]
         public static void ApplyAndroidStepSettings()
         {
             var asset = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset").FirstOrDefault();
@@ -76,13 +76,13 @@ namespace StepVerse.Editor
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray(),
-                locationPathName = "Builds/Android/StepVerse.apk",
+                locationPathName = "Builds/Android/TheNextStop.apk",
                 target = BuildTarget.Android,
-                options = BuildOptions.Development
+                options = BuildOptions.None
             });
             if (report.summary.result != BuildResult.Succeeded)
                 throw new InvalidOperationException($"Android build returned {report.summary.result} ({report.summary.totalErrors} errors).");
-            Debug.Log($"STEPVERSE_ANDROID_BUILD bytes={new FileInfo("Builds/Android/StepVerse.apk").Length}");
+            Debug.Log($"NEXT_STOP_ANDROID_BUILD bytes={new FileInfo("Builds/Android/TheNextStop.apk").Length}");
         }
     }
 }

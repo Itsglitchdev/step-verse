@@ -11,7 +11,6 @@ using UnityEngine.UI;
 
 namespace StepVerse
 {
-    /// <summary>Binds the authored journey screen to its story, walking and account services.</summary>
     public sealed class NextStopJourneyView : MonoBehaviour
     {
         [SerializeField] private GameObject welcome, content, profile, leaderboard, settings, debug, walkRecap, storyReturn;

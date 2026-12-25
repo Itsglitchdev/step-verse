@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace StepVerse
 {
-    /// <summary>Persistent installation identity and profile.</summary>
     [Serializable]
     public sealed class GuestIdentity
     {

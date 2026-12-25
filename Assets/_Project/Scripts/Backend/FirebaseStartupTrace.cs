@@ -17,8 +17,8 @@ namespace StepVerse
 
         public static void Phase(string message) =>
             Debug.LogFormat(LogType.Log, LogOption.NoStacktrace, null,
-                "[StepVerse Firebase] {0} (thread {1})", message, Thread.CurrentThread.ManagedThreadId);
-        public static void Failure(string phase, Exception error) => Debug.LogWarning($"[StepVerse Firebase] {phase} failed: {error}");
+                "[The Next Stop Firebase] {0} (thread {1})", message, Thread.CurrentThread.ManagedThreadId);
+        public static void Failure(string phase, Exception error) => Debug.LogWarning($"[The Next Stop Firebase] {phase} failed: {error}");
 
         public static async Task CompleteProbe(string stage, int exitCode = 0)
         {
