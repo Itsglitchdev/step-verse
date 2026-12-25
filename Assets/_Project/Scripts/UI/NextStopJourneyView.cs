@@ -38,7 +38,7 @@ namespace StepVerse
         [SerializeField] private GameObject signOutPanel;
         [SerializeField] private TMP_Text cloudStatus, recapDetails, storyReturnDetails, storyReturnTitle, storyReturnAction;
         private string lastStoryReturnCheck;
-        private JourneyAccountSession _account;
+        private JourneyBootstrap _bootstrap;
         [SerializeField] private GameConfig stepConfig;
         [SerializeField] private int[] gates = { 0, 1000, 1500, 2500, 3500, 4500, 5500, 6500, 7500, 8500, 9500, 10000 };
         private JourneyProgress progress => _account.Progress;
@@ -47,10 +47,10 @@ namespace StepVerse
         private string saveKey => _account.SaveKey;
         private bool handleReserved => _account.IsReserved;
         private int pronoun, boardRequest;
-        private readonly Clock _clock = new();
-        private JourneyWalkingCoordinator _walking;
-        private JourneyStoryController _story;
-        private JourneyStoryPresenter _storyPresenter;
+        private JourneyAccountSession _account => _bootstrap.Account;
+        private JourneyWalkingCoordinator _walking => _bootstrap.Walking;
+        private JourneyStoryController _story => _bootstrap.Story;
+        private JourneyStoryPresenter _storyPresenter => _bootstrap.Presenter;
         private bool active;
         private bool preview => _account.IsPreview;
         private bool offline => _account.IsOffline;
@@ -58,22 +58,19 @@ namespace StepVerse
         private bool switchingAccount => _account.IsSwitching;
         private BotModel bots;
         private double nextPublish;
-        private DateTime Now => _clock.Now;
+        private DateTime Now => _bootstrap.Now;
         private int Goal => gates[gates.Length - 1];
 
         private void Awake()
         {
-            _walking = new JourneyWalkingCoordinator(_clock);
-            _account = new JourneyAccountSession(Goal, () => Now, () => Time.unscaledTimeAsDouble,
-                ReadWalkRecap, NextStopWelcomeView.RememberAccount, NextStopWelcomeView.ForgetCurrentTicket);
+            _bootstrap = new JourneyBootstrap(stepConfig, gates, () => Time.unscaledTimeAsDouble,
+                NextStopWelcomeView.RememberAccount, NextStopWelcomeView.ForgetCurrentTicket);
             _account.Restored += RestoreProgress;
             _account.StateChanged += RenderAccountState;
             _account.StatusChanged += SetCloudStatus;
             _walking.StepsCredited += OnStepsCredited;
-            _walking.StatusChanged += status => source.text = status;
+            _walking.StatusChanged += SetStepSource;
 #if UNITY_ANDROID && !UNITY_EDITOR
-            _walking.SensorBaselineChanged += Save;
-            _walking.RecapChanged += _account.PersistRecap;
             _walking.WalkRecapReady += ShowWalkRecap;
 #endif
             bots = new BotModel(stepConfig.Rules.pivot, stepConfig.ItemCatalog?.items ?? Array.Empty<ItemDefinition>());
@@ -92,7 +89,7 @@ namespace StepVerse
 #else
             debugAdd.onClick.AddListener(() => SimulateSteps(500));
 #endif
-            debugDay.onClick.AddListener(() => { _clock.AdvanceDay(); _walking.RollDay(); Refresh(); Save(); });
+            debugDay.onClick.AddListener(() => { _bootstrap.AdvancePreviewDay(); Refresh(); Save(); });
             foreach (var button in closeButtons)
             {
                 // Overlay close buttons already have a scene-authored listener.
@@ -126,16 +123,7 @@ namespace StepVerse
             if (active) return;
             pronoun = choice;
             lastStoryReturnCheck = null;
-#if UNITY_ANDROID && !UNITY_EDITOR
-            var pending = _account.Open(name, choice, userId, local, disconnected, tag, reserved, restored);
-            if (restored == null) _walking.RestoreRecap(pending?.unshownWalkSteps ?? 0, pending?.unshownWalkCoins ?? 0);
-#else
-            _account.Open(name, choice, userId, local, disconnected, tag, reserved, restored);
-#endif
-            _story = new JourneyStoryController(progress, gates);
-            _storyPresenter = new JourneyStoryPresenter(_story);
-            if (_story.Resume(Now)) _account.MarkAdvanced();
-            _walking.Attach(_story, _account.DeviceId);
+            _bootstrap.Open(name, choice, userId, local, disconnected, tag, reserved, restored);
             avatar.sprite = avatarPortraits != null && avatarPortraits.Length == portraits.Length ? avatarPortraits[choice] : portraits[choice];
             if (traveler != null) traveler.sprite = travelerPoses[choice];
             welcome.SetActive(false);
@@ -148,7 +136,7 @@ namespace StepVerse
             vibration.interactable = Application.isMobilePlatform;
             accountLabel.text = "Link Account";
             ApplyAudio();
-            if (_account.HasBaseline) _walking.StartSensors(stepConfig, preview);
+            _bootstrap.StartWalking();
             Refresh();
             MarkStoryReading();
             RenderAccountState();
@@ -204,38 +192,37 @@ namespace StepVerse
             }
         }
 
-        private void OnApplicationFocus(bool focus)
-        {
-            _walking?.SetFocused(focus);
-            if (!active) return;
-            if (focus)
-            {
-                _account.RegainFocus();
-                return;
-            }
-            Save();
-            _ = _account.SaveCloud();
-        }
+        private void OnApplicationFocus(bool focus) => _bootstrap?.SetFocused(focus, active);
+
         private void OnApplicationPause(bool paused)
         {
-            if (!active || switchingAccount) return;
-            if (paused)
-            {
-                Save();
-                _ = _account.SaveCloud();
-            }
-            else
-            {
-                _account.Resume();
-                _walking.ResumeSensors();
-            }
+            if (active && !switchingAccount) _bootstrap.SetPaused(paused);
         }
+
+        private void SetStepSource(string status) => source.text = status;
 
         private void OnDestroy()
         {
-            _walking?.Dispose();
-            if (active && !switchingAccount) Save();
-            _account?.Dispose();
+            if (pageSwipe != null) pageSwipe.Turn -= TurnPage;
+            if (panelSwipe != null) panelSwipe.Turn -= TurnPage;
+            if (_bootstrap == null) return;
+
+            _account.Restored -= RestoreProgress;
+            _account.StateChanged -= RenderAccountState;
+            _account.StatusChanged -= SetCloudStatus;
+            _walking.StepsCredited -= OnStepsCredited;
+            _walking.StatusChanged -= SetStepSource;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            _walking.WalkRecapReady -= ShowWalkRecap;
+#endif
+            try
+            {
+                if (active && !switchingAccount) Save();
+            }
+            finally
+            {
+                _bootstrap.Dispose();
+            }
         }
 
         private void SimulateSteps(int delta)
@@ -394,15 +381,6 @@ namespace StepVerse
         }
 
         private void Save() => _account.Save();
-
-        private (int Steps, long Coins) ReadWalkRecap()
-        {
-#if UNITY_ANDROID && !UNITY_EDITOR
-            return (_walking.UnshownSteps, _walking.UnshownCoins);
-#else
-            return (0, 0);
-#endif
-        }
 
         private void CheckStoryReturn()
         {
@@ -571,9 +549,7 @@ namespace StepVerse
 
         private void RestoreProgress(JourneyCloudSave.Snapshot snapshot)
         {
-            _walking.StopSensors();
             active = false;
-            _clock.AdvanceDays(-_clock.DayOffset);
             Open(snapshot.playerName, snapshot.pronouns, uid, false, false, snapshot.tag, snapshot.reserved, snapshot);
         }
 
